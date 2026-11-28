@@ -486,6 +486,24 @@ export const FeatureBlockSchema = z.object({
    * connector's is.
    */
   mcpServer: FeatureMcpServerSchema.optional(),
+  /**
+   * What the feature needs from the workbench around it, checked by `apply`
+   * for every feature in the yml before anything is built (ADR 0070): the
+   * minimum pinned `runtimeVersion`, and a version range per language
+   * (`node: ">=22.22"`) that the yml's language entry must fit. Without a
+   * language entry the runtime's own one counts. A minimum CLI needs no field:
+   * the descriptor ships with the CLI, so a CLI that knows it can do what it
+   * asks. Catalog/CLI-side only, like `workspaceEnv`.
+   */
+  requires: z
+    .object({
+      runtime: z
+        .string()
+        .regex(/^\d+\.\d+\.\d+$/)
+        .optional(),
+      languages: z.record(z.string(), z.string().min(1)).optional(),
+    })
+    .optional(),
 });
 export type FeatureBlock = z.infer<typeof FeatureBlockSchema>;
 

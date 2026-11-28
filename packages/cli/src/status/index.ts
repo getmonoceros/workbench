@@ -3,6 +3,10 @@ import { containerConfigPath, containerDir } from '../config/paths.js';
 import { readMachineSettings } from '../config/global.js';
 import { solutionConfigToCreateOptions } from '../config/transform.js';
 import { listApps, readLaunchConfig } from '../config/launch-config.js';
+import {
+  listManagedApps,
+  readManagedLaunchConfig,
+} from '../config/managed-apps.js';
 import { runtimeSupportsAppStatus } from '../create/catalog.js';
 import {
   findUnmountedServiceConfigs,
@@ -14,6 +18,7 @@ import {
   type DockerLookupExec,
 } from '../devcontainer/locate-running.js';
 import {
+  managedProxyUrl,
   proxyUrlsFor,
   serviceProxyUrl,
   type ProxyUrl,
@@ -103,6 +108,19 @@ export interface AppTargetState {
   pid: number | null;
 }
 
+/**
+ * What one feature's `status.d` script reported (ADR 0071): a heading named
+ * after the script and one `label<TAB>detail` row per entry, in the
+ * feature's own words. `status` prints it and knows nothing about it.
+ */
+export interface FeatureStatus {
+  feature: string;
+  rows: { label: string; detail: string }[];
+}
+
+/** Where features drop their status scripts in the image. */
+export const STATUS_D = '/usr/local/share/monoceros/status.d';
+
 export interface StatusModel {
   name: string;
   /** False when no yml exists for this name. */
@@ -114,6 +132,15 @@ export interface StatusModel {
   appStateKnown: boolean;
   /** Why app state is unknown, for the note under the Apps section. */
   appStateNote?: string;
+  /**
+   * The processes Monoceros manages for a feature (ADR 0069), with live state
+   * like the apps. Each has its own route, so `portRouted` is always true.
+   */
+  managed: AppTargetState[];
+  /** The `status.d` reports, when the container runs. */
+  featureStatus: FeatureStatus[];
+  /** Traefik's host port, for the managed processes' addresses. */
+  hostPort: number;
   ports: ProxyUrl[];
   builtIn: { languages: string[]; features: string[] };
   /** Whether this machine enforces the catalog default limits (ADR 0062). */
@@ -291,6 +318,21 @@ export async function gatherStatus(
       });
     }
   }
+  const managed: AppTargetState[] = [];
+  for (const app of await listManagedApps(name, opts.home)) {
+    const cfg = await readManagedLaunchConfig(name, app, opts.home);
+    for (const t of cfg?.configurations ?? []) {
+      managed.push({
+        app,
+        target: t.name,
+        port: typeof t.port === 'number' ? t.port : null,
+        portRouted: true,
+        default: t.default === true,
+        running: undefined,
+        pid: null,
+      });
+    }
+  }
   const appsSupported = runtimeSupportsAppStatus(runtimeVersion);
   let appStateKnown = container.running && appsSupported && containerId !== '';
   let appStateNote: string | undefined;
@@ -320,7 +362,7 @@ export async function gatherStatus(
           // skip a malformed line rather than fail the whole status
         }
       }
-      for (const a of apps) {
+      for (const a of [...apps, ...managed]) {
         const o = byKey.get(`${a.app} ${a.target}`);
         if (o) {
           a.running = o.running;
@@ -338,10 +380,29 @@ export async function gatherStatus(
       appStateNote = `could not read run state from the runner - rebuild the runtime image, then \`monoceros upgrade ${name}\``;
     }
   }
-  if (apps.length > 0 && !appStateKnown && !appStateNote) {
+  if (apps.length + managed.length > 0 && !appStateKnown && !appStateNote) {
     appStateNote = !container.running
       ? `start the container to see run state (\`monoceros start ${name}\`)`
       : `run state needs runtime 1.6.0+ (this one: ${runtimeVersion ?? 'unpinned'})`;
+  }
+
+  // ── feature status (status.d, ADR 0071) ─────────────────────────────
+  // Each script runs as the workspace user and prints `label<TAB>detail`
+  // lines; a `@@ <script>` marker in front of each keeps them apart. Status
+  // never knows what a feature reports, only how to print it.
+  const featureStatus: FeatureStatus[] = [];
+  if (container.running && containerId !== '') {
+    const res = await docker([
+      'exec',
+      '-u',
+      'node',
+      containerId,
+      'sh',
+      '-c',
+      `for f in ${STATUS_D}/*.sh; do [ -f "$f" ] || continue; echo "@@ $(basename "$f" .sh)"; bash "$f" 2>/dev/null || true; done`,
+    ]);
+    if (res.exitCode === 0)
+      featureStatus.push(...parseFeatureStatus(res.stdout));
   }
 
   // ── ports (proxy URLs, static from the yml) ─────────────────────────
@@ -366,6 +427,9 @@ export async function gatherStatus(
     apps,
     appStateKnown,
     ...(appStateNote ? { appStateNote } : {}),
+    managed,
+    featureStatus,
+    hostPort,
     ports,
     builtIn: { languages, features },
     enforceDefaultLimits,
@@ -373,6 +437,26 @@ export async function gatherStatus(
     oomKills,
     ymlPath: containerConfigPath(name, opts.home),
   };
+}
+
+/** Split the `status.d` output into one report per script. */
+export function parseFeatureStatus(stdout: string): FeatureStatus[] {
+  const out: FeatureStatus[] = [];
+  for (const line of stdout.split('\n')) {
+    if (line.startsWith('@@ ')) {
+      out.push({ feature: line.slice(3).trim(), rows: [] });
+      continue;
+    }
+    const current = out[out.length - 1];
+    if (!current || line.trim() === '') continue;
+    const tab = line.indexOf('\t');
+    current.rows.push(
+      tab < 0
+        ? { label: line.trim(), detail: '' }
+        : { label: line.slice(0, tab), detail: line.slice(tab + 1) },
+    );
+  }
+  return out.filter((f) => f.rows.length > 0);
 }
 
 // ── rendering ─────────────────────────────────────────────────────────
@@ -570,6 +654,39 @@ function renderApps(p: Palette, m: StatusModel): string[] {
   return out;
 }
 
+/**
+ * The processes Monoceros manages for a feature: name, address and whether
+ * it runs. Kept apart from the Apps, which are the builder's own.
+ */
+function renderManaged(p: Palette, m: StatusModel): string[] {
+  if (m.managed.length === 0) return [];
+  const out = ['', p.sectionLine('Managed by Monoceros')];
+  const pad = Math.max(...m.managed.map((t) => t.app.length));
+  for (const t of m.managed) {
+    const bits: string[] = [];
+    if (t.port !== null) bits.push(managedProxyUrl(m.name, t.app, m.hostPort));
+    if (t.running === true && t.pid !== null) bits.push(`pid ${t.pid}`);
+    if (t.running === false) bits.push('stopped');
+    out.push(
+      row(p, liveMarker(p, t.running), t.app, p.dim(bits.join('    ')), pad),
+    );
+  }
+  return out;
+}
+
+/** One section per `status.d` script, in the feature's own words. */
+function renderFeatureStatus(p: Palette, m: StatusModel): string[] {
+  const out: string[] = [];
+  for (const f of m.featureStatus) {
+    out.push('', p.sectionLine(f.feature));
+    const pad = Math.max(...f.rows.map((r) => r.label.length));
+    for (const r of f.rows) {
+      out.push(row(p, ' ', r.label, p.dim(r.detail), pad));
+    }
+  }
+  return out;
+}
+
 function renderPorts(p: Palette, m: StatusModel): string[] {
   if (m.ports.length === 0) return [];
   const pad = Math.max(...m.ports.map((r) => String(r.port).length));
@@ -626,6 +743,8 @@ export function renderStatus(m: StatusModel, p: Palette): string {
       m.oomKills.filter((k) => k.container !== WORKSPACE),
     ),
     ...renderApps(p, m),
+    ...renderManaged(p, m),
+    ...renderFeatureStatus(p, m),
     ...renderPorts(p, m),
     ...renderBuiltIn(p, m),
   ].join('\n');

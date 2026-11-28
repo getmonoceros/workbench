@@ -82,6 +82,12 @@ export interface AgentsMdInput {
    * so direct callers and tests can leave it out: no limits.
    */
   limits?: readonly ContainerLimit[];
+  /**
+   * The Workbooks that have a viewer (#157): the project they sit in and the
+   * managed app that serves them. Optional: absent without the workbook
+   * feature.
+   */
+  workbooks?: readonly { project: string; app: string }[];
 }
 
 export interface FeatureDisplay {
@@ -356,6 +362,25 @@ export function generateAgentsMd(input: AgentsMdInput): string {
     for (const repo of input.repos) {
       lines.push(`- \`projects/${repo.path}/\` ← ${repo.url}`);
     }
+    lines.push('');
+  }
+
+  const workbooks = input.workbooks ?? [];
+  if (workbooks.length > 0) {
+    lines.push('### Workbooks');
+    lines.push('');
+    for (const wb of workbooks) {
+      lines.push(
+        `- \`projects/${wb.project}/.workbook/\` → http://${input.containerName}-${wb.app}.localhost${portSuffix}`,
+      );
+    }
+    lines.push('');
+    lines.push(
+      'Each Workbook has its own viewer at the address above. The viewer writes',
+      'status, board moves, comments and criterion done flags; you write the',
+      'content through the discovery skills and commit your own Workbook edits',
+      '(see the Workbook rules in `.monoceros/conventions.md`).',
+    );
     lines.push('');
   }
 

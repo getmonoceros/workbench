@@ -330,6 +330,9 @@ describe('renderStatus (hand-built model)', () => {
       services: [],
       apps: [],
       appStateKnown: true,
+      managed: [],
+      featureStatus: [],
+      hostPort: 80,
       ports: [],
       builtIn: { languages: [], features: [] },
       enforceDefaultLimits: false,
@@ -374,6 +377,9 @@ describe('renderStatus (hand-built model)', () => {
       ],
       apps: [],
       appStateKnown: true,
+      managed: [],
+      featureStatus: [],
+      hostPort: 80,
       // no `routing.ports` at all, which is what a workbench fronted by its own
       // reverse proxy looks like
       ports: [],

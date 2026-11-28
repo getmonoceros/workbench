@@ -14,7 +14,7 @@ export const statusCommand = defineCommand({
     name: 'status',
     group: 'run',
     description:
-      'Show the dev-container at a glance: container, services and apps (up/down), the ports it routes, and what the yml built in. With an <app> (or a service name), narrow to just that.',
+      'Show the dev-container at a glance: container, services and apps (up/down), the processes Monoceros manages for a feature, what each feature reports, the ports it routes, and what the yml built in. With an <app> (or a service name), narrow to just that.',
   },
   args: {
     name: {

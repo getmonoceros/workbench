@@ -17,6 +17,13 @@
 # .monoceros/launch.json. The launch config is read here (never guessed);
 # Monoceros does not infer the start command.
 #
+# A second source holds the processes Monoceros itself manages for a feature
+# (one Workbook viewer per Workbook, ADR 0069): .monoceros/apps/<app>/launch.json
+# at the workspace root, written by `apply`, never by the builder. Every command
+# treats both alike; a name under projects/ wins over a managed one. A managed
+# target's `cwd` may be absolute, because what it runs lives in the image, not
+# in the workspace.
+#
 # Runtime state is kept OUT of logs/ (logs are logs): pid files live under
 # .monoceros/run/<app>/<target>.pid, logs under logs/<app>/<target>.log.
 # Both dirs are inside the workspace bind-mount, so the host sees them too.
@@ -96,14 +103,41 @@ target_line() { # <marker> <target> <detail>
   printf '  %s %s%s%s%*s%s\n' "$1" "$C_CYAN" "$2" "$C_RESET" "$pad" '' "$3"
 }
 
-launch_json() { printf '%s/projects/%s/.monoceros/launch.json\n' "$WS" "$1"; }
+# The directory an app lives in: projects/<app>, or the managed
+# .monoceros/apps/<app> when only that one has a launch config.
+app_dir() {
+  if [ ! -f "$WS/projects/$1/.monoceros/launch.json" ] &&
+    [ -f "$WS/.monoceros/apps/$1/launch.json" ]; then
+    printf '%s/.monoceros/apps/%s\n' "$WS" "$1"
+  else
+    printf '%s/projects/%s\n' "$WS" "$1"
+  fi
+}
+is_managed() { [ "$(app_dir "$1")" = "$WS/.monoceros/apps/$1" ]; }
+launch_json() {
+  if is_managed "$1"; then
+    printf '%s/.monoceros/apps/%s/launch.json\n' "$WS" "$1"
+  else
+    printf '%s/projects/%s/.monoceros/launch.json\n' "$WS" "$1"
+  fi
+}
 run_dir()     { printf '%s/.monoceros/run/%s\n' "$WS" "$1"; }
 log_dir()     { printf '%s/logs/%s\n' "$WS" "$1"; }
+
+# The address a started target answers on: a managed app has its own route
+# (<name>-<app>.localhost), a project app the one of its declared port.
+target_url() { # <app> <port>
+  if is_managed "$1"; then
+    printf 'http://%s-%s.localhost\n' "$NAME" "$1"
+  else
+    printf 'http://%s-%s.localhost\n' "$NAME" "$2"
+  fi
+}
 
 require_launch() {
   local app="$1" file
   file="$(launch_json "$app")"
-  [ -f "$file" ] || die "no launch config for '$app' (expected projects/$app/.monoceros/launch.json)"
+  [ -f "$file" ] || die "no launch config for '$app' (expected projects/$app/.monoceros/launch.json or .monoceros/apps/$app/launch.json)"
   printf '%s\n' "$file"
 }
 
@@ -265,8 +299,12 @@ start_one() {
   esac
   [ "$ready_timeout" -gt 0 ] ||
     die "invalid readyTimeout for $app/$target: must be greater than 0"
-  workdir="$WS/projects/$app"
-  [ -n "$cwd" ] && workdir="$workdir/$cwd"
+  workdir="$(app_dir "$app")"
+  case "$cwd" in
+    "") ;;
+    /*) is_managed "$app" && workdir="$cwd" || workdir="$workdir/$cwd" ;;
+    *) workdir="$workdir/$cwd" ;;
+  esac
   [ -d "$workdir" ] || die "working directory does not exist: $workdir"
 
   # Extra env vars from the launch config, as KEY=VALUE args for `env`.
@@ -358,7 +396,7 @@ start_one() {
     if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
       exec 3>&- 2>/dev/null || true
       target_line "${C_GREEN}✓${C_RESET}" "$target" \
-        "http://$NAME-$port.localhost    ${C_GREY}pid $pid${C_RESET}"
+        "$(target_url "$app" "$port")    ${C_GREY}pid $pid${C_RESET}"
       return 0
     fi
     sleep 0.2
@@ -449,9 +487,19 @@ cmd_list() {
   local json="$1"
   local file app t pidf marker detail isdefault
   shopt -s nullglob globstar
-  for file in "$WS"/projects/**/.monoceros/launch.json; do
-    app="${file#"$WS"/projects/}"
-    app="${app%/.monoceros/launch.json}"
+  for file in "$WS"/projects/**/.monoceros/launch.json "$WS"/.monoceros/apps/*/launch.json; do
+    case "$file" in
+      "$WS"/projects/*)
+        app="${file#"$WS"/projects/}"
+        app="${app%/.monoceros/launch.json}"
+        ;;
+      *)
+        app="${file#"$WS"/.monoceros/apps/}"
+        app="${app%/launch.json}"
+        # Shadowed by a project app of the same name: that one is listed.
+        [ "$(launch_json "$app")" = "$file" ] || continue
+        ;;
+    esac
     [ "$json" != "1" ] && hdr "$app"
     while IFS= read -r t; do
       pidf="$(run_dir "$app")/$t.pid"
@@ -476,15 +524,17 @@ cmd_list() {
 # truth and no ANSI to scrape. pid/port are JSON null when absent.
 list_one_json() { # <launch.json> <app> <target> <pidfile> <isdefault>
   local file="$1" app="$2" t="$3" pidf="$4" isdefault="$5"
-  local running pid port
+  local running pid port managed=false
   if pid_alive "$pidf"; then running=true; pid="$(pid_of "$pidf")"; else running=false; pid=null; fi
   port="$(jq -r --arg n "$t" '(.targets // .configurations)[] | select(.name == $n) | .port // empty' "$file")"
   [ -n "$port" ] || port=null
   [ "$isdefault" = "true" ] || isdefault=false
+  is_managed "$app" && managed=true
   jq -cn --arg app "$app" --arg target "$t" \
     --argjson running "$running" --argjson pid "$pid" \
     --argjson port "$port" --argjson dflt "$isdefault" \
-    '{"app":$app,"target":$target,"running":$running,"pid":$pid,"port":$port,"default":$dflt}'
+    --argjson managed "$managed" \
+    '{"app":$app,"target":$target,"running":$running,"pid":$pid,"port":$port,"default":$dflt,"managed":$managed}'
 }
 
 # Bring back every "wanted" target that isn't currently alive. The PRESENCE of
@@ -595,7 +645,8 @@ monoceros-ctl — start/stop long-running app servers inside the container
                                              not cleanly stopped) that is down -
                                              run by `apply` after bring-up
 
-<app> is a path under projects/ that carries .monoceros/launch.json.
+<app> is a path under projects/ that carries .monoceros/launch.json, or a
+process Monoceros manages for a feature (.monoceros/apps/<app>/launch.json).
 --target defaults to the config marked "default" (or the only one).
 EOF
       ;;

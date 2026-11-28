@@ -64,6 +64,7 @@ export async function writeBriefing(input: WriteBriefingInput): Promise<void> {
     manifestLoader,
     input.hostPort ?? 80,
   );
+  if (input.workbooks) agentsInput.workbooks = input.workbooks;
   const agentsBody = generateAgentsMd(agentsInput);
   const claudeBody = generateClaudeMd();
   const commandsBody = generateCommandsMd(subCommands);
@@ -134,6 +135,8 @@ export interface WriteBriefingInput {
    * control.
    */
   manifestLoader?: (ref: string) => FeatureManifestSummary | undefined;
+  /** The Workbooks with a viewer (#157), listed with their addresses. */
+  workbooks?: readonly { project: string; app: string }[];
 }
 
 /**

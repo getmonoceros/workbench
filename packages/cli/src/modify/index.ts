@@ -3,6 +3,7 @@ import { consola } from 'consola';
 import path from 'node:path';
 import type { Document } from 'yaml';
 import { parseConfig, readConfig, stringifyConfig } from '../config/io.js';
+import { hasWorkbookFeature } from '../workbook/provision.js';
 import { matchMonocerosFeature } from '../util/ref.js';
 import {
   AGENTS,
@@ -95,8 +96,8 @@ import {
 } from '../proxy/index.js';
 import {
   proxyUrlsFor,
-  removeDynamicConfig,
   serviceProxyUrl,
+  syncDynamicConfig,
   writeDynamicConfig,
 } from '../proxy/dynamic.js';
 import { preflightHostPort } from '../proxy/port-check.js';
@@ -758,6 +759,22 @@ async function tryCloneInRunningContainer(
     script.push(
       `git -C ${shquote(targetRel)} config user.name ${shquote(entry.gitUser.name)}`,
       `git -C ${shquote(targetRel)} config user.email ${shquote(entry.gitUser.email)}`,
+    );
+  }
+  // The Workbook (#158), right after the clone, as post-create.sh does it.
+  const yml = parseConfig(
+    await fs.readFile(containerConfigPath(input.name, home), 'utf8'),
+  ).config;
+  if (
+    hasWorkbookFeature(
+      Object.fromEntries((yml.features ?? []).map((f) => [f.ref, {}])),
+    )
+  ) {
+    script.push(
+      `if git -C ${shquote(targetRel)} rev-parse -q --verify refs/remotes/origin/workbook >/dev/null; then`,
+      `  git -C ${shquote(targetRel)} worktree add .workbook workbook`,
+      `  echo "[add-repo] Checked out the Workbook into ${targetRel}/.workbook; \\\`monoceros apply ${containerName}\\\` starts its viewer."`,
+      `fi`,
     );
   }
   const execFn = input.containerExec ?? realContainerExec;
@@ -1586,8 +1603,10 @@ async function syncPortsToProxy(
         );
       }
       logger.info(`Traefik routes refreshed:\n${lines.join('\n')}`);
-    } else {
-      await removeDynamicConfig(input.name, { monocerosHome: home });
+    } else if (
+      // A managed process (ADR 0069) keeps its route, and the proxy with it.
+      !(await syncDynamicConfig(input.name, [], { monocerosHome: home }))
+    ) {
       await maybeStopProxy({
         monocerosHome: home,
         ...(input.proxyDocker ? { docker: input.proxyDocker } : {}),

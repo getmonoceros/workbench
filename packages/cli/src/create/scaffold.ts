@@ -2,6 +2,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { componentsRootDir, workbenchCheckoutRoot } from '../config/paths.js';
 import { matchMonocerosFeature } from '../util/ref.js';
+import { hasWorkbookFeature } from '../workbook/provision.js';
 import { loadDescriptorCatalogSync } from '../catalog/load-sync.js';
 import { descriptorToFeatureManifest } from '../catalog/generate-manifest.js';
 import {
@@ -2155,6 +2156,21 @@ export function buildPostCreateScript(opts: CreateOptions): string {
           `if [ -d "projects/${repo.path}/.git" ]; then`,
           `  git -C "projects/${repo.path}" config user.name "${safeName}"`,
           `  git -C "projects/${repo.path}" config user.email "${safeEmail}"`,
+          `fi`,
+        );
+      }
+      // The Workbook (#158): a repository that carries the orphan branch
+      // `workbook` gets it checked out as `.workbook/`, a worktree created
+      // here in the container, so the viewer finds it on the same apply.
+      // Plain `git worktree add`: `--relative-paths` would rewrite the whole
+      // repository's format for any git older than 2.48. Outside the clone
+      // guard, so a branch pushed later is picked up by the next apply.
+      if (hasWorkbookFeature(opts.features)) {
+        const repoDir = `projects/${repo.path}`;
+        lines.push(
+          `if [ -d "${repoDir}/.git" ] && [ ! -e "${repoDir}/.workbook" ] && git -C "${repoDir}" rev-parse -q --verify refs/remotes/origin/workbook >/dev/null; then`,
+          `  echo "→ Checking out the Workbook of ${repo.path} into ${repoDir}/.workbook"`,
+          `  git -C "${repoDir}" worktree add .workbook workbook || echo "⚠ Could not check out the workbook branch of ${repo.path}." >&2`,
           `fi`,
         );
       }

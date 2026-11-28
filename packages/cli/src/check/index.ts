@@ -17,8 +17,13 @@ import {
 import { RELAY_DIRNAME } from '../devcontainer/browser-bridge.js';
 import {
   findRunningContainerByLocalFolder,
+  realDockerLookup,
   type DockerLookupExec,
 } from '../devcontainer/locate-running.js';
+import {
+  listManagedApps,
+  readManagedLaunchConfig,
+} from '../config/managed-apps.js';
 import {
   isAttachedToProxyNetwork,
   defaultDockerExec,
@@ -64,6 +69,11 @@ import type { Palette } from '../util/format.js';
  *     `monoceros-proxy` network, so every route answers 502 (#74).
  *   - `briefing-markers` — a briefing file whose marker pair is gone, so
  *     the next apply rewrites it whole and drops the builder's notes.
+ *   - `managed`: a process Monoceros manages for a feature (ADR 0069) that
+ *     has a launch config but does not run, so its route answers 502.
+ *   - `features`: what a feature's own `check.d` script reports from inside
+ *     the running container (ADR 0071). `check` prints it and knows nothing
+ *     about it.
  *
  * The language rule and "do not write service configuration from memory"
  * cannot be verified mechanically — that is why they sit in the first
@@ -82,7 +92,9 @@ export type CheckRule =
   | 'ports'
   | 'git-identity'
   | 'mcp-servers'
-  | 'briefing-markers';
+  | 'briefing-markers'
+  | 'managed'
+  | 'features';
 
 export interface Finding {
   rule: CheckRule;
@@ -236,6 +248,14 @@ export async function runCheck(
   );
   findings.push(...mcp.findings);
   findings.push(...(await checkBriefingMarkers(root)));
+  findings.push(
+    ...(await checkInContainer(
+      name,
+      root,
+      opts,
+      Object.keys(createOpts.features ?? {}).length > 0,
+    )),
+  );
 
   return {
     name,
@@ -1274,7 +1294,96 @@ const RULE_LABEL: Record<CheckRule, string> = {
   'git-identity': 'Git identity',
   'mcp-servers': 'MCP servers',
   'briefing-markers': 'Briefing markers',
+  managed: 'Managed by Monoceros',
+  features: 'Features',
 };
+
+/** Where features drop their check scripts in the image (ADR 0071). */
+export const CHECK_D = '/usr/local/share/monoceros/check.d';
+
+/**
+ * The two rules that need the running container: a managed process that
+ * should run but does not, and the findings of every feature's `check.d`
+ * script, one `where<TAB>what<TAB>fix` line each. Silent when the container
+ * is down or docker cannot answer; the next `check` with it up reports.
+ */
+async function checkInContainer(
+  name: string,
+  root: string,
+  opts: CheckOptions,
+  hasFeatures: boolean,
+): Promise<Finding[]> {
+  // Only a feature drops a check script, and only apply writes a managed
+  // process: without either there is nothing to ask the container.
+  const managed = await listManagedApps(name, opts.home);
+  if (!hasFeatures && managed.length === 0) return [];
+  const docker = opts.containerLookupDocker ?? realDockerLookup;
+  let id: string | null;
+  try {
+    id = await findRunningContainerByLocalFolder(root, { docker });
+  } catch {
+    return [];
+  }
+  if (!id) return [];
+  const findings: Finding[] = [];
+
+  if (managed.length > 0) {
+    const list = await docker([
+      'exec',
+      '-u',
+      'node',
+      id,
+      'monoceros-ctl',
+      'list',
+      '--json',
+    ]);
+    const running = new Set<string>();
+    if (list.exitCode === 0) {
+      for (const line of list.stdout.split('\n')) {
+        try {
+          const o = JSON.parse(line) as {
+            app: string;
+            target: string;
+            running: boolean;
+          };
+          if (o.running) running.add(`${o.app}/${o.target}`);
+        } catch {
+          // not a JSON line
+        }
+      }
+      for (const app of managed) {
+        const cfg = await readManagedLaunchConfig(name, app, opts.home);
+        for (const t of cfg?.configurations ?? []) {
+          if (running.has(`${app}/${t.name}`)) continue;
+          findings.push({
+            rule: 'managed',
+            where: `.monoceros/apps/${app}`,
+            what: `Monoceros manages this process, but it is not running, so http://${name}-${app}.localhost answers 502.`,
+            fix: `Run \`monoceros start ${name} ${app}\`; if it stops again, \`monoceros logs ${name} ${app}\` shows why.`,
+          });
+        }
+      }
+    }
+  }
+
+  const res = await docker([
+    'exec',
+    '-u',
+    'node',
+    id,
+    'sh',
+    '-c',
+    `for f in ${CHECK_D}/*.sh; do [ -f "$f" ] && bash "$f" 2>/dev/null; done; true`,
+  ]);
+  if (res.exitCode === 0) {
+    for (const line of res.stdout.split('\n')) {
+      const [where, what, fix] = line.split('\t');
+      if (!where || !what) continue;
+      findings.push({ rule: 'features', where, what, fix: fix ?? '' });
+    }
+  }
+  return findings;
+}
 
 /**
  * Render the report: findings grouped by rule, each with what is wrong

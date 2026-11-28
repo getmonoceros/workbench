@@ -43,6 +43,10 @@ packages/cli/bundled-components/
 # committed.
 components/features/*/devcontainer-feature.json
 
+# A local build of the Workbook viewer (`npm pack` in the viewer repository),
+# installed by the workbook feature instead of the npm release. Dev only.
+components/features/workbook/getmonoceros-workbook-*.tgz
+
 # Local scratch space — during development this folder doubles as the
 # dev-time MONOCEROS_HOME (container-configs/, container/, the user's
 # monoceros-config.env). Almost everything in here is ephemeral and
