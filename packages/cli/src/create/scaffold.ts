@@ -19,6 +19,7 @@ import { isWsl, windowsSshPort } from '../devcontainer/ssh-attach.js';
 import { writeOpencodeConfig } from './opencode-config.js';
 import { validateAgentRoles, writeAgentRoles } from './agent-roles.js';
 import { writeDiscovery } from './discovery-atlassian.js';
+import { writeWorkbookSkills } from './workbook-skills.js';
 import {
   BUILTIN_LANGUAGES,
   curatedServiceTools,
@@ -2436,6 +2437,10 @@ export async function writeScaffold(
   // of every coding agent present (ADR 0068). Without the feature it only
   // removes what an earlier apply wrote.
   await writeDiscovery(targetDir, opts.name, opts);
+
+  // The workbook feature's skills, which write a project's `.workbook/`, the
+  // same way (#159). Without the feature it only removes what was written.
+  await writeWorkbookSkills(targetDir, opts.name, opts);
 
   // The `mcpServers:` block's servers, merged into each present agent's own
   // config (ADR 0045). Merge and not write: those files belong to the agents.

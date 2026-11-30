@@ -1,0 +1,316 @@
+---
+name: planning-stories-tasks-workbook
+description: 'Derives the backlog - stories for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it.'
+---
+
+# Planning: Stories, Enablers & Tasks (Workbook)
+
+You derive the backlog from the discovery and write it into the **Workbook**. The
+journeys give the direction; the backlog is their translation into work. A story
+hangs directly under its journey, a task under its enabler: there is no epic.
+
+## Before you write anything
+
+Read `references/workbook-rules.md`. It says where the Workbook lives, how its
+files are written and committed, and the discovery rules. These decide whether
+this skill's output is usable:
+
+- **Invent nothing.** No requirement, property or condition of use that is not
+  backed by the dialog or by an upstream artifact. When in doubt, ask; do not
+  plausibly fill the gap.
+- **Comments are the work order** when a work item already exists. Read every
+  comment whose `target` is that story, enabler or task before you revise it,
+  not your impression of the file.
+- **Sections the human wrote are the calibration** for form, and they are not
+  touched unasked. Propose a change and wait.
+- **No commercial internals**: no estimates, no story points, no effort figures.
+
+Findings that touch an upstream artifact do not get carried forward silently:
+name them and work them in first ("Feed findings back upstream").
+
+This skill is the only one that writes the **content** of a work item ("Work
+items are written by one skill only"). Moving a `status` along the board and
+ticking a criterion done are the development flow's, not this skill's.
+
+## What follows this skill
+
+The backlog is the last discovery artifact, and the build starts next. A new
+repository has neither a README nor agent instructions, so everything that holds
+for every task would otherwise be repeated in every story: the conventions, the
+domain vocabulary, where decisions go, the flow around the board. Name the
+**project files** (`handoff-project-files-workbook`) when you finish, so they are
+written once instead of story by story.
+
+## What a story is
+
+**A story promises a function, and contains everything needed so that the named
+persona can carry it out on the running system afterwards.** Whatever is missing
+for that belongs in the story: schema, endpoint, view, delivery, migration,
+configuration. And nothing belongs in it that only a later story needs.
+
+This is the rule the whole skill hangs on. Everything below serves it.
+
+**The test, before you write a story down:** if this story were the last one
+implemented before a demo, what could the persona do afterwards that they could
+not do before? If there is no answer, it is not a story.
+
+**No infrastructure stories.** Infrastructure is a consequence of a promised
+function, never the subject of one. There is no project-scaffold story, no
+database-schema story, no design-system story, no application-shell story. The
+scaffold arrives with the first function. The schema arrives with the first
+function that lists something. The design tokens arrive with the first screen,
+in the amount that screen needs. Anything built ahead of a function is a guess,
+and it gets corrected later at full price.
+
+**No walking skeleton, no special first story.** A story with a special role is
+exactly the one that gets split by layer again next time. Every story is the
+same kind of thing.
+
+**Early stories are bigger, and that is fine.** The first function pays for
+everything that does not exist yet. Do not split it to make it smaller: a small
+story that delivers nothing is worse than a large one that delivers something.
+The size drops on its own from the second story onward.
+
+The first story with code also carries the **boundary check** the technical
+brief names for the internal structure, when there is more than one subject
+area. It is not a story of its own: it arrives with the first function, like
+the scaffold. **A project that already has code** has no first story left: the
+next story carries the check, and its notes name the existing violations it has
+to fix, or to record in the check as known exceptions so that nothing new gets
+past it.
+
+**Own the whole promise.** If the title promises X, the story owns every part
+of X. "Replace a publication at the same address" owns the caching that makes
+the new version actually appear. "Protect a publication with a password" owns
+the page where the recipient types it in. A later story that repairs a promise
+made earlier is proof that the earlier one was cut too thin.
+
+## What an enabler is
+
+Not all work is a persona's function. An **enabler** is a journey's sibling: work
+the product needs that delivers no function a persona uses, but makes one
+possible. Its work items are **tasks**, not stories: an enabler has no persona,
+so its work is no user story. Four kinds: `exploration` (answer a question before
+building; the result is a decision in the technical brief), `architecture` (a
+foundation several functions build on), `infrastructure` (the development and
+operating environment: test harness, build and deployment pipeline),
+`compliance` (a legal or regulatory obligation).
+
+**Technical work that only one journey needs stays in that journey, as its
+stories.** Work becomes an enabler only when at least one of these holds:
+
+- several journeys need it, and it has to exist before the first of them can be
+  done;
+- its result is not a persona step: an answered question, a met obligation;
+- it changes something underneath existing journeys without changing any persona
+  path (a re-platforming).
+
+The test does not bring the foundation story back. "Several journeys will use
+the schema, the shell, the tokens" holds for almost everything and is not a
+reason: those still arrive with the first function that needs them. Keep the set
+of enablers small. If something can be justified by a function, it belongs in
+that function's story instead.
+
+**Work with no product function at all** (CI pipeline, licensing, repository
+settings) is a task under an `infrastructure` enabler (licensing: `compliance`),
+never a story with a made-up persona.
+
+## Output language
+
+Write every title, heading, paragraph and criterion in the Workbook's language:
+`workbook.yml` `language`. The ids, field names, directive names, `kind` values,
+readiness values and board values stay as the template has them. See
+[`references/templates.md`](references/templates.md).
+
+## Procedure
+
+### Step 0: Read the discovery
+
+Find the project (`references/workbook-rules.md`, "Where the Workbook lives").
+No `workbook.yml`: stop. The brief comes first, with `discovery-brief-workbook`.
+
+Read `workbook.yml` (the language and the `board`), `brief.md`, `personas/`,
+`journeys/`, `domain-model.yml`, `technical-brief.md`, `design.md`, and the
+existing `enablers/`, `stories/` and `tasks/`. Planning needs both branches of
+the chain. A missing domain model, technical brief or design: name it with its
+skill (`discovery-domain-model-workbook`, `discovery-tech-frame-workbook`,
+`discovery-design-workbook`) and go on only on the user's word.
+
+Summarize which journeys, personas and enablers exist, and confirm. List the
+journeys and enablers **by readiness** (their `status`): that list says what this
+run will create. If the user says one is up for agreement or agreed, set its
+`status` to `yellow` or `green` (a one-field commit, see the Finish) and go on.
+Never on your own judgement.
+
+The **domain model is the reference for every story that touches data**: entity
+names, attributes, states. Take them from there verbatim instead of inventing
+your own, so the schema pieces that grow story by story fit together. It is a
+reference, not a build order: there is still no schema story, and the schema
+arrives with the first function that needs it.
+
+**Existing backlog / second pass**: a journey's stories are the files in
+`stories/` whose `parent` is that journey (`grep -l '^parent: J-001$'
+stories/*.md`), an enabler's tasks the files in `tasks/` whose `parent` is it.
+Revise and extend those, no duplicates. **A work item left over** - its journey
+or enabler went back to `blue`, or is gone, so its `parent` resolves to nothing
+or to work that is no longer agreed: tell the user, with its id. **Never delete
+it yourself**: whether it goes is the team's call.
+
+### Step 1: Readiness decides what this run creates
+
+| Readiness | Journey | Enabler |
+|---|---|---|
+| `blue` | nothing; name it, it has not been put up for agreement | nothing |
+| `yellow` | nothing yet: the journey itself stands for its work, as the epic did | nothing yet: the enabler stands for its work |
+| `green` | its stories | its tasks |
+
+A yellow journey is visible on the board as it is; its stories follow once it is
+green, because a story cut from details still being agreed gets rewritten.
+
+A story that serves two journeys hangs in the journey where the persona
+**triggers** the function: that journey is its one `parent`. The other journey is
+a link in the story's business context, never a second parent.
+
+### Step 2: Enablers
+
+Walk the technical brief's open points and decisions, the journeys' risks, and
+what the stories of green journeys turned up. For each candidate, apply the
+enabler test above and say which bullet holds. An **actionable open point** (set
+a config, mount a realm, fix a port) is not an enabler: it goes into the story
+whose function needs it, and becomes a task only if no function needs it. An
+open point that is a real **question** blocking how stories get cut is an
+`exploration`, with that `:::open` id in `decisions`.
+
+Propose each enabler with its kind, its reason and its scope, and confirm one at
+a time. A new enabler is written `blue`. Its tasks follow once the user says it
+is agreed (`green`), in this run or a later one. An exploration's tasks end in
+the decision recorded in the technical brief: the `:::open` becomes a
+`:::decision` with the same id ("Anchors" in the rules).
+
+### Step 3: Cut the stories
+
+Per **green** journey, propose as many stories as the journey needs. Cut along
+the function, never along the layer. "Upload endpoint" plus "upload screen" is
+one story, not two. A list of cuts is long: show it on its own and ask in your
+next message ("A proposal stands in the question").
+
+Each story has these parts (exact layout in
+[`references/templates.md`](references/templates.md)):
+
+1. **Frontmatter**: the journey as `parent`, the first `board` value as `status`,
+   the `personas` who carry the function out, the `subjectArea` whose entities
+   the story changes (with one area, that one), and `design`: the `:::screen` in
+   the design the persona operates. Every story a person operates changes or
+   uses a screen, so `design` is the norm, not the exception. If you want to
+   leave it out, check first whether the story is really a story. If the design
+   has no screen for it yet, say so to the user rather than dropping the field
+   silently, and feed it to the design as a finding.
+2. **Lead**: "As a {persona} I want {capability}, so that {value}." The
+   capability is what the persona can do afterwards, not what gets built.
+3. **Business context**: a few sentences on the need behind it (**not** a
+   one-sentence reference). A further journey the story touches is a link here.
+4. **Implementation notes**: a plan as a list, everything needed to deliver the
+   promise, across all layers (schema and migration, endpoint, view, delivery,
+   integrations, edge cases, test level). One overarching list, **not** a wall of
+   prose. The technical brief decisions it builds on as links. A story that
+   changes entities of two subject areas is a hint: either it is two functions,
+   or one area changes its own data at the other's request. Say which, here.
+   Every **risk** on the journey goes into the notes of the stories it bears on,
+   said as what it means for this story: built to be reused, the volume kept
+   configurable, the date that sets its place in the order.
+5. **Acceptance criteria**: one `:::criterion` per criterion, Given/When/Then,
+   written open. From the persona's viewpoint: what they do and what they then
+   see. "The address appears with a copy button", not "the response contains the
+   address". Test levels belong in the implementation notes, not here.
+
+A **task** has the same shape without a persona: a lead (what it does and why),
+its context, implementation notes, and acceptance criteria that say what is true
+once it is done.
+
+### Step 4: Self-check every story
+
+Walk the list once more and answer for each story:
+
+1. What can the persona do afterwards that they could not do before? One
+   sentence. No answer means it is not a story: fold it into the story that
+   needs it.
+2. Does any part of it exist only for a later story? Take it out.
+3. Is any part of the promise in the title missing? Pull it in.
+4. Does it depend on a sibling story landing first? Then the cut is horizontal.
+   Re-cut.
+
+Report the result of this pass to the user before you write anything.
+
+### Step 5: Order
+
+Order stories and tasks by value and dependency. The order runs across the whole
+backlog, not journey by journey: journeys interleave when one journey's function
+is worthless without another's (a link nobody can open is not a delivered
+function). A hard date among a journey's risks weighs in the order too. An
+enabler a story depends on comes before it. The Workbook stores no rank: give
+the new files their ids in the agreed order, and tell the user the order.
+
+## Finish: write the work items
+
+1. Read the templates from `references/templates.md`.
+2. Write each file with the next free id per prefix (read the directory first):
+   `enablers/E-NNN.md`, `stories/S-NNN.md`, `tasks/T-NNN.md`.
+3. Run the integrity check (`references/workbook-rules.md`), and for these files
+   in particular:
+   - a story's `parent` is a file in `journeys/`, a task's `parent` a file in
+     `enablers/`;
+   - every id in `personas` is a file in `personas/`;
+   - `subjectArea` is a `subjectAreas[].name` in `domain-model.yml`;
+   - `design` is a `:::screen` id in `design.md`;
+   - every id in an enabler's `decisions` is a `:::decision` or `:::open` in
+     `technical-brief.md`, every id in its `capabilities` a `:::capability` in
+     the brief;
+   - every `status` of a story or task is one of `workbook.yml` `board`, every
+     criterion is written open.
+4. Commit (`references/workbook-rules.md`, "Commit every change"), one commit per
+   work item or per confirmed journey's set of stories:
+   - The stories of one journey: subject `J-001: add stories S-012 to S-015`,
+     one trailer per story,
+     `{"artifact":"story","id":"S-012","op":"add","target":"body"}`.
+   - An enabler: subject `E-002: add the enabler`, trailer
+     `{"artifact":"enabler","id":"E-002","op":"add","target":"body"}`. Its tasks,
+     once it is green: `E-002: add tasks T-004 to T-006`, one
+     `{"artifact":"task","id":"T-004","op":"add","target":"body"}` each.
+   - A revision: subject `S-013: <what changed>`, one trailer per changed block,
+     e.g. `{"artifact":"story","id":"S-013","op":"add","target":"criterion#export-gesperrt"}`,
+     `{"artifact":"story","id":"S-013","op":"edit","target":"intro"}` for the
+     lead, `{"artifact":"story","id":"S-013","op":"edit","target":"parent"}` for a
+     story moved to another journey.
+   - A readiness the user set: subject `J-003: status yellow -> green`, trailer
+     `{"artifact":"journey","id":"J-003","op":"edit","target":"status"}`.
+   - Comments worked in go in the same commit, their `status` only as the rules
+     say ("Comments are the work order").
+5. Tell the user the ids, the order, and any work item left over.
+6. Name the next step: the project files (`handoff-project-files-workbook`).
+   Where a journey or enabler is still yellow, say that its stories or tasks
+   follow with this skill once it is agreed.
+
+## What each work item points at
+
+| Work item | Frontmatter | Links in the prose |
+|---|---|---|
+| Enabler | `capabilities` (optional), `decisions` | journeys it matters for, in the lead |
+| Story | `parent`, `personas`, `subjectArea`, `design` | a further journey (business context), technical brief decisions (notes) |
+| Task | `parent` | technical brief decisions, sibling tasks (context) |
+
+The story carries its context **deliberately itself**, so whoever gets only the
+story - an agent like Claude Code, or a human - knows from it for whom and why,
+what to do, and where to look for details. That persona and journey recur across
+sibling stories is intended: self-containment beats deduplication.
+
+## Verification & `/goal`
+
+The acceptance criteria are the basis for checking. During implementation the
+agent runs under `/goal` with "the acceptance criteria of S-012 are met, tests
+and build green" - derived from the criteria, not a separate field. Whether it
+*looks* like the design screen is checked by a separate preview or human step.
+
+## Style
+
+- Propose rather than interrogate, one topic at a time.
+- Write everything a reader sees in the Workbook's language.

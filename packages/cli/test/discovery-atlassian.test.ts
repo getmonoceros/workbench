@@ -16,10 +16,9 @@ import {
   DISCOVERY_SKILLS,
   SHARED,
   missingHints,
-  opencodeCommand,
-  withNotice,
   writeDiscovery,
 } from '../src/create/discovery-atlassian.js';
+import { opencodeCommand, withNotice } from '../src/create/skill-sets.js';
 import { workbenchRoot } from '../src/config/paths.js';
 import type { ResolvedMcpServer } from '../src/catalog/mcp.js';
 
@@ -403,15 +402,15 @@ describe('the shipped skills', () => {
 
 describe('helpers', () => {
   it('withNotice puts the notice after the frontmatter', () => {
-    expect(withNotice('---\nname: x\n---\n\n# X\n')).toMatch(
-      /^---\nname: x\n---\n\n<!-- Generated[\s\S]*-->\n\n# X\n$/,
-    );
+    expect(
+      withNotice('---\nname: x\n---\n\n# X\n', 'discovery-atlassian'),
+    ).toMatch(/^---\nname: x\n---\n\n<!-- Generated[\s\S]*-->\n\n# X\n$/);
   });
 
   it('opencodeCommand takes the first sentence of the description', () => {
     const md =
       '---\nname: s\ndescription: Does one thing. Use it when asked.\n---\n';
-    expect(opencodeCommand('s', md)).toContain(
+    expect(opencodeCommand('s', md, 'discovery-atlassian')).toContain(
       'description: "Does one thing."',
     );
   });
