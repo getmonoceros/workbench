@@ -544,6 +544,18 @@ describe('runInit', () => {
     );
   });
 
+  it('workbook brings the monoceros-docs MCP server along too (real catalog)', async () => {
+    const result = await runInit({
+      name: 'sandbox',
+      features: ['claude', 'workbook'],
+      workbenchRoot: repoRoot,
+      monocerosHome,
+      logger: silentLogger,
+    });
+    const parsed = parseConfig(await readFile(result.configPath, 'utf8'));
+    expect(parsed.config.mcpServers).toEqual([{ name: 'monoceros-docs' }]);
+  });
+
   it('discovery-atlassian does not add monoceros-docs twice (real catalog)', async () => {
     const result = await runInit({
       name: 'sandbox',

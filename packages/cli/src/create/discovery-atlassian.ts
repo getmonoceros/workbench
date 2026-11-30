@@ -76,6 +76,14 @@ const DOCS_MCP_URL = 'mcp.getmonoceros.build';
 /** The catalog name of the docs MCP server the technical brief reads. */
 export const DOCS_MCP_NAME = 'monoceros-docs';
 
+/**
+ * The features whose technical brief reads the component catalog from the
+ * docs MCP server: this one, and `workbook`, whose skills write the same
+ * discovery into a Workbook. `add-feature` and `init` bring the server along
+ * with either (ADR 0068).
+ */
+export const NEEDS_DOCS_MCP: readonly string[] = [FEATURE, 'workbook'];
+
 /** Whether the workbench registers the docs MCP server, by name or by URL. */
 export function registersDocsServer(
   mcpServers: readonly { name: string; url?: string }[] | undefined,

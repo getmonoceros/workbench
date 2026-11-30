@@ -129,7 +129,7 @@ import { solutionConfigToCreateOptions } from '../config/transform.js';
 import { writeBriefing } from '../briefing/index.js';
 import {
   DOCS_MCP_NAME,
-  FEATURE as DISCOVERY_FEATURE,
+  NEEDS_DOCS_MCP,
   registersDocsServer,
 } from '../create/discovery-atlassian.js';
 import type { FeatureOptions, RepoEntry } from '../create/types.js';
@@ -948,11 +948,13 @@ export async function runAddFeature(
   let carriedFrom: string[] = [];
   // The discovery's technical brief reads the catalog from the docs MCP
   // server, which needs no credentials: it comes along instead of being one
-  // more hint at apply (ADR 0068).
-  const docsServer =
-    matchMonocerosFeature(resolved.ref)?.name === DISCOVERY_FEATURE
-      ? await docsServerEntry()
-      : undefined;
+  // more hint at apply (ADR 0068). Both discovery-atlassian and workbook
+  // carry such a technical brief.
+  const docsServer = NEEDS_DOCS_MCP.includes(
+    matchMonocerosFeature(resolved.ref)?.name ?? '',
+  )
+    ? await docsServerEntry()
+    : undefined;
   let docsAdded = false;
   const result = await mutate(
     input,

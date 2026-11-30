@@ -57,7 +57,7 @@ import { replacementFor, retiredNotice } from '../util/retired-features.js';
 import { noAgentHint, rolesWithoutAgent } from '../create/agent-roles.js';
 import {
   DOCS_MCP_NAME,
-  FEATURE as DISCOVERY_FEATURE,
+  NEEDS_DOCS_MCP,
 } from '../create/discovery-atlassian.js';
 import { matchMonocerosFeature } from '../util/ref.js';
 import {
@@ -327,15 +327,16 @@ export async function runInit(opts: RunInitOptions): Promise<RunInitResult> {
     .filter((sel) => !explicitFeatures.includes(sel));
 
   // The discovery's technical brief reads the catalog from the docs MCP
-  // server, so it comes along with the feature (ADR 0068). A template takes
-  // the --with-* entries through `add-feature`, which does the same.
+  // server, so it comes along with discovery-atlassian and workbook
+  // (ADR 0068). A template takes the --with-* entries through
+  // `add-feature`, which does the same.
   const mcpServers = [...(opts.mcpServers ?? [])];
   const docsAdded =
     !opts.template &&
     explicitFeatures.some(
       (f) =>
-        f.split('/')[0] === DISCOVERY_FEATURE ||
-        matchMonocerosFeature(f)?.name === DISCOVERY_FEATURE,
+        NEEDS_DOCS_MCP.includes(f.split('/')[0] ?? '') ||
+        NEEDS_DOCS_MCP.includes(matchMonocerosFeature(f)?.name ?? ''),
     ) &&
     !mcpServers.includes(DOCS_MCP_NAME) &&
     findMcpConnector(descriptors, DOCS_MCP_NAME) !== undefined;

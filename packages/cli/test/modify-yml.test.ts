@@ -145,6 +145,23 @@ describe('add-*/remove-* against the yml', () => {
     );
   });
 
+  it('runAddFeature workbook brings the monoceros-docs MCP server along', async () => {
+    await writeYml('wb', 'schemaVersion: 1\nname: wb\n');
+    const infos: string[] = [];
+    await runAddFeature({
+      ...baseOpts,
+      logger: { ...silentLogger, info: (m: string) => infos.push(m) },
+      name: 'wb',
+      ref: 'workbook',
+      monocerosHome: home,
+    });
+    const parsed = parseConfig(await ymlOf('wb'));
+    expect(parsed.config.mcpServers).toEqual([{ name: 'monoceros-docs' }]);
+    expect(infos.join('\n')).toContain(
+      'Also registered the monoceros-docs MCP server',
+    );
+  });
+
   it('runAddFeature discovery-atlassian keeps a docs server registered by URL', async () => {
     await writeYml(
       'disco',
