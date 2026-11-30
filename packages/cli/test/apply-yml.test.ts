@@ -440,6 +440,59 @@ describe('runApply', () => {
     ).rejects.toThrow(/option 'apiKey' is empty/);
   });
 
+  it.each([
+    [
+      'a project named like a service',
+      'keycloak',
+      'the service keycloak of clash',
+    ],
+    [
+      'a reserved workbook- project',
+      'workbook-x',
+      'the Workbook viewers of clash',
+    ],
+    ['an all-digit project', '8080', 'port 8080 of clash'],
+    ['a host of another workbench', 'shop', 'the workbench clash-shop'],
+  ])('aborts before the build on %s (#155)', async (_what, project, theirs) => {
+    await writeYml(
+      'clash',
+      [
+        'schemaVersion: 1',
+        'name: clash',
+        'services:',
+        '  - name: keycloak',
+        '    image: kc:1',
+        '',
+      ].join('\n'),
+    );
+    await writeYml('clash-shop', 'schemaVersion: 1\nname: clash-shop\n');
+    // A first apply materializes the workbench; the project comes after.
+    await runApply({ ...baseRunOpts, name: 'clash', monocerosHome: home });
+    const dir = path.join(
+      home,
+      'container',
+      'clash',
+      'projects',
+      project,
+      '.monoceros',
+    );
+    await mkdir(dir, { recursive: true });
+    await writeFile(
+      path.join(dir, 'launch.json'),
+      JSON.stringify({ targets: [{ name: 'web', command: 'x', port: 3000 }] }),
+    );
+    const err = await runApply({
+      ...baseRunOpts,
+      name: 'clash',
+      monocerosHome: home,
+    }).catch((e: unknown) => e as Error);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toContain(
+      `clash-${project}.localhost: projects/${project} of clash collides with ${theirs}`,
+    );
+    expect((err as Error).message).toContain('--path <dir>');
+  });
+
   it('refuses mcp: entries when no agent is installed', async () => {
     await writeYml(
       'mcpnoagent',

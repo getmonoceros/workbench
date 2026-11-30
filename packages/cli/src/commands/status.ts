@@ -8,6 +8,7 @@ import {
 } from '../status/index.js';
 import { colorsFor } from '../util/format.js';
 import { dispatch } from './_dispatch.js';
+import { catchUpRoutes } from '../devcontainer/bridge-daemon.js';
 
 export const statusCommand = defineCommand({
   meta: {
@@ -43,6 +44,8 @@ export const statusCommand = defineCommand({
           '--json covers the whole workbench. Drop the app or service name.',
         );
       }
+      // Routes and Workbook viewers created since the last sync (#155).
+      await catchUpRoutes(args.name);
       const model = await gatherStatus(args.name);
       if (args.json) {
         process.stdout.write(`${JSON.stringify(statusJson(model), null, 2)}\n`);

@@ -2,6 +2,7 @@ import { defineCommand } from 'citty';
 import { consola } from 'consola';
 import { containerDir } from '../config/paths.js';
 import { runShell } from '../devcontainer/shell.js';
+import { catchUpRoutes } from '../devcontainer/bridge-daemon.js';
 
 export const shellCommand = defineCommand({
   meta: {
@@ -20,6 +21,8 @@ export const shellCommand = defineCommand({
   },
   async run({ args }) {
     try {
+      // Routes and Workbook viewers created since the last sync (#155).
+      await catchUpRoutes(args.name);
       const exitCode = await runShell({
         root: containerDir(args.name),
         name: args.name,

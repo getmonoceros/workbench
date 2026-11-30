@@ -16,6 +16,10 @@ import {
 import { watchClipboard, watchPasteRequests } from './clipboard-bridge.js';
 import { spawnDevcontainer, type DevcontainerSpawn } from './cli.js';
 import { isWorkspaceRunning, spawnDocker, type DockerExec } from './compose.js';
+import { readConfig } from '../config/io.js';
+import { containerConfigPath, containerDir } from '../config/paths.js';
+import { runtimeSupportsBrowserBridge } from '../create/catalog.js';
+import { syncRoutes, watchRoutes } from '../proxy/route-sync.js';
 
 /**
  * Host-side browser-bridge daemon (ADR 0022 follow-up).
@@ -30,7 +34,10 @@ import { isWorkspaceRunning, spawnDocker, type DockerExec } from './compose.js';
  * (>= 1.3.3, on PATH + `$BROWSER`) reaches the host browser from any session.
  * It carries the clipboard relay (ADR 0041) on the same terms: the runtime's
  * `xclip`/`xsel`/`wl-copy`/`pbcopy` shims (>= 1.7.0) reach the host clipboard
- * from any session, attach sessions included.
+ * from any session, attach sessions included. And it keeps the routes current
+ * (#155): it watches the places a project or a Workbook is looked for and runs
+ * `syncRoutes` when they change, so a new launch config gets its route and a
+ * new `.workbook/` its viewer without an `apply`.
  *
  * Lifecycle: spawned detached by `apply`/`start` once the container is up,
  * self-exits when the container stops (it polls `isWorkspaceRunning`), and is
@@ -137,6 +144,8 @@ export async function runBridgeDaemon(opts: {
   writeClipboard?: (text: string) => void;
   /** Clipboard source for pastes; defaults to the real one. Tests inject one. */
   readClipboard?: (target: string) => Buffer | null;
+  /** Route sync on a workspace change; defaults to `syncRoutes`. */
+  syncRoutes?: () => Promise<unknown>;
 }): Promise<void> {
   const { root } = opts;
   const dockerExec = opts.dockerExec ?? spawnDocker;
@@ -174,6 +183,14 @@ export async function runBridgeDaemon(opts: {
     relayDir: relayDir(root),
     ...(opts.readClipboard ? { read: opts.readClipboard } : {}),
   });
+  // The root is `<home>/container/<name>`.
+  const name = path.basename(root);
+  const home = path.dirname(path.dirname(root));
+  const routes = watchRoutes({
+    name,
+    home,
+    sync: opts.syncRoutes ?? (() => syncRoutes({ name, home })),
+  });
 
   await new Promise<void>((resolve) => {
     let done = false;
@@ -205,5 +222,31 @@ export async function runBridgeDaemon(opts: {
   watcher.dispose();
   clipboard.dispose();
   paste.dispose();
+  routes.dispose();
   await fsp.rm(bridgePidFile(root), { force: true });
+}
+
+/**
+ * Catch up after a restart without the CLI (#155): Docker brings the container
+ * back on its own, but nothing starts the daemon then, so a project created in
+ * that window has no route yet. `status`, `check`, `shell`, `open` and `run`
+ * call this: one sync, then the daemon if it is not running. Idempotent and
+ * best-effort; it never fails the command it runs in.
+ */
+export async function catchUpRoutes(
+  name: string,
+  home?: string,
+): Promise<void> {
+  try {
+    const root = containerDir(name, home);
+    if (!existsSync(root)) return;
+    await syncRoutes({ name, ...(home ? { home } : {}) });
+    if (runningBridgePid(root) !== null) return;
+    const parsed = await readConfig(containerConfigPath(name, home));
+    if (!runtimeSupportsBrowserBridge(parsed.config.runtimeVersion)) return;
+    if (!(await isWorkspaceRunning(root))) return;
+    spawnBridgeDaemon(root);
+  } catch {
+    /* best effort */
+  }
 }

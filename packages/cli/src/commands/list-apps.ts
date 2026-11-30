@@ -2,6 +2,7 @@ import { defineCommand } from 'citty';
 import { consola } from 'consola';
 import { listApps, readLaunchConfig } from '../config/launch-config.js';
 import { colorsFor } from '../util/format.js';
+import { describeCollision, routeTable } from '../proxy/project-routes.js';
 
 export const listAppsCommand = defineCommand({
   meta: {
@@ -52,6 +53,10 @@ export const listAppsCommand = defineCommand({
             );
           }
         }
+      }
+      // A project whose address is taken has no route (#155); say which.
+      for (const c of (await routeTable(args.name)).collisions) {
+        consola.warn(`No route: ${describeCollision(args.name, c)}`);
       }
       process.exit(0);
     } catch (err) {

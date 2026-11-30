@@ -33,6 +33,7 @@ import { httpServices, serviceProxyAlias } from '../config/http-services.js';
 import { composeProjectName } from '../devcontainer/compose.js';
 import { MARKER_BEGIN, MARKER_END } from '../briefing/markers.js';
 import { checkMcpServers, type McpProbe } from './mcp.js';
+import { routeTable } from '../proxy/project-routes.js';
 import type { ResolvedService } from '../create/types.js';
 import type { Palette } from '../util/format.js';
 
@@ -74,6 +75,8 @@ import type { Palette } from '../util/format.js';
  *   - `features`: what a feature's own `check.d` script reports from inside
  *     the running container (ADR 0071). `check` prints it and knows nothing
  *     about it.
+ *   - `routes`: a project whose address on the proxy collides with another
+ *     one of the same home (#155), so it gets no route.
  *
  * The language rule and "do not write service configuration from memory"
  * cannot be verified mechanically — that is why they sit in the first
@@ -94,7 +97,8 @@ export type CheckRule =
   | 'mcp-servers'
   | 'briefing-markers'
   | 'managed'
-  | 'features';
+  | 'features'
+  | 'routes';
 
 export interface Finding {
   rule: CheckRule;
@@ -238,6 +242,7 @@ export async function runCheck(
       opts,
     )),
   );
+  findings.push(...(await checkRouteCollisions(name, opts.home)));
   findings.push(...(await checkGitIdentity(root, name)));
   const mcp = await checkMcpServers(
     root,
@@ -267,6 +272,20 @@ export async function runCheck(
     },
     mcpServers: mcp.probes,
   };
+}
+
+/** A project left without a route because its address is taken (#155). */
+async function checkRouteCollisions(
+  name: string,
+  home: string | undefined,
+): Promise<Finding[]> {
+  const { collisions } = await routeTable(name, home);
+  return collisions.map((c) => ({
+    rule: 'routes' as const,
+    where: `projects/${c.project}`,
+    what: `Wants ${c.host}, which belongs to ${c.theirs}, so it has no route.`,
+    fix: `Give the directory another name; for a cloned repository, \`monoceros add-repo ${name} <url> --path <dir>\`.`,
+  }));
 }
 
 /**
@@ -1296,6 +1315,7 @@ const RULE_LABEL: Record<CheckRule, string> = {
   'briefing-markers': 'Briefing markers',
   managed: 'Managed by Monoceros',
   features: 'Features',
+  routes: 'Routes',
 };
 
 /** Where features drop their check scripts in the image (ADR 0071). */

@@ -330,6 +330,35 @@ describe('runCheck', () => {
     );
   });
 
+  it('reports a project whose address another workbench holds (#155)', async () => {
+    await scaffold('schemaVersion: 1\nname: acme\nlanguages:\n  - node\n');
+    await writeFile(
+      path.join(home, 'container-configs', 'acme-shop.yml'),
+      'schemaVersion: 1\nname: acme-shop\nlanguages:\n  - node\n',
+    );
+    await workspace([
+      { path: '.', name: 'workspace' },
+      { path: 'projects/shop', name: 'shop' },
+    ]);
+    await file(
+      'projects/shop/.monoceros/launch.json',
+      JSON.stringify({
+        targets: [{ name: 'web', command: 'npm run dev', port: 3000 }],
+      }),
+    );
+
+    const report = await runCheck(NAME, checkOpts());
+    const routes = report.findings.filter((f) => f.rule === 'routes');
+    expect(routes).toEqual([
+      {
+        rule: 'routes',
+        where: 'projects/shop',
+        what: 'Wants acme-shop.localhost, which belongs to the workbench acme-shop, so it has no route.',
+        fix: 'Give the directory another name; for a cloned repository, `monoceros add-repo acme <url> --path <dir>`.',
+      },
+    ]);
+  });
+
   it('flags a launch target on an unexposed port and one pinned to loopback', async () => {
     await scaffold(
       'schemaVersion: 1\nname: acme\nlanguages:\n  - node\nrouting:\n  ports:\n    - 3000\n',

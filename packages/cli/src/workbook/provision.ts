@@ -1,7 +1,11 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { containerDir } from '../config/paths.js';
-import { listApps, readLaunchConfig } from '../config/launch-config.js';
+import {
+  listApps,
+  projectCandidates,
+  readLaunchConfig,
+} from '../config/launch-config.js';
 import {
   MANAGED_APPS_DIR,
   listManagedApps,
@@ -58,17 +62,11 @@ export async function findWorkbooks(
   repos: readonly RepoEntry[],
 ): Promise<string[]> {
   const projectsDir = path.join(root, 'projects');
-  const candidates = new Set<string>();
-  try {
-    for (const e of await fs.readdir(projectsDir, { withFileTypes: true })) {
-      if (e.isDirectory() && !e.name.startsWith('.')) candidates.add(e.name);
-    }
-  } catch {
-    // no projects yet
-  }
-  for (const r of repos) candidates.add(r.path);
   const out: string[] = [];
-  for (const project of candidates) {
+  for (const project of await projectCandidates(
+    root,
+    repos.map((r) => r.path),
+  )) {
     try {
       const st = await fs.stat(path.join(projectsDir, project, '.workbook'));
       if (st.isDirectory()) out.push(project);
@@ -115,6 +113,11 @@ export interface ProvisionOptions {
   declaredPorts: readonly number[];
   /** Whether the feature is in the yml; without it every viewer goes. */
   enabled: boolean;
+  /**
+   * Called for a managed Workbook app before its launch config is removed,
+   * while `monoceros-ctl stop` can still read it.
+   */
+  onRemove?: (app: string) => Promise<void>;
 }
 
 export interface ProvisionResult {
@@ -144,6 +147,7 @@ export async function provisionWorkbooks(
   const existing = await listManagedApps(opts.name, opts.home);
   for (const app of existing) {
     if (!app.startsWith(APP_PREFIX) || wanted.has(app)) continue;
+    await opts.onRemove?.(app);
     await fs.rm(path.join(root, MANAGED_APPS_DIR, app), {
       recursive: true,
       force: true,

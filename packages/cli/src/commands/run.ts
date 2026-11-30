@@ -4,6 +4,7 @@ import { containerConfigPath, containerDir } from '../config/paths.js';
 import { runInContainer } from '../devcontainer/run.js';
 import { getInnerArgs } from '../inner-args.js';
 import { explainExit137 } from '../limits/index.js';
+import { catchUpRoutes } from '../devcontainer/bridge-daemon.js';
 
 export const runCommand = defineCommand({
   meta: {
@@ -41,6 +42,8 @@ export const runCommand = defineCommand({
       process.exit(1);
     }
     try {
+      // Routes and Workbook viewers created since the last sync (#155).
+      await catchUpRoutes(args.name);
       const exitCode = await runInContainer({
         root: containerDir(args.name),
         name: args.name,

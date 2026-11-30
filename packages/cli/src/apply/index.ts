@@ -72,11 +72,10 @@ import {
 } from '../create/catalog.js';
 import { hasWantedApps, runAppCtl } from '../devcontainer/app-control.js';
 import { unmetFeatureRequirements } from './feature-requires.js';
-import {
-  hasWorkbookFeature,
-  listWorkbooks,
-  provisionWorkbooks,
-} from '../workbook/provision.js';
+import { hasWorkbookFeature, listWorkbooks } from '../workbook/provision.js';
+import { syncRoutes } from '../proxy/route-sync.js';
+import { formatRouteCollisions, routeTable } from '../proxy/project-routes.js';
+import { realContainerExec } from '../devcontainer/locate-running.js';
 import { spawnBridgeDaemon } from '../devcontainer/bridge-daemon.js';
 import {
   type KeygenSpawn,
@@ -154,11 +153,7 @@ import {
   defaultDockerExec,
   type DockerExec as ProxyDockerExec,
 } from '../proxy/index.js';
-import {
-  removeDynamicConfig,
-  syncDynamicConfig,
-  writeDynamicConfig,
-} from '../proxy/dynamic.js';
+import { removeDynamicConfig, writeDynamicConfig } from '../proxy/dynamic.js';
 import { managedRoutes } from '../config/managed-apps.js';
 import { httpServices } from '../config/http-services.js';
 import { preflightHostPort } from '../proxy/port-check.js';
@@ -513,6 +508,16 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
     ...(runtimeOverride ? { runtimeOverride } : {}),
   });
   if (unmet.length > 0) throw new Error(unmet.join('\n'));
+
+  // Every project address (#155) must be free in this home: a project named
+  // like a service, a reserved name, or a host another workbench holds.
+  const { collisions } = await routeTable(opts.name, home, {
+    ports: createOpts.ports ?? [],
+    httpServices: httpServices(createOpts.services),
+  });
+  if (collisions.length > 0) {
+    throw new Error(formatRouteCollisions(opts.name, collisions));
+  }
 
   // The agent-roles `roles:` block carries `${AGENT_ROLES_…}` references, like
   // a feature's credential. Resolve them against the same merged env; a blank
@@ -1120,7 +1125,8 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
     const hasRoutes =
       ports.length > 0 ||
       exposedServices.length > 0 ||
-      (await managedRoutes(opts.name, home)).length > 0;
+      (await managedRoutes(opts.name, home)).length > 0 ||
+      (await routeTable(opts.name, home)).projects.length > 0;
     if (hasRoutes) {
       // Pre-flight: bail with an actionable hint before `docker run`
       // tries to bind a held port. Throws on conflict — the message
@@ -1452,76 +1458,35 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
         }
       }
 
-      // Workbooks (#157): one managed viewer per `.workbook/`, now that the
-      // clones and their worktrees (#158) are in. Runs without the feature
-      // too while viewers are left over, to drop them.
-      const workbookEnabled = hasWorkbookFeature(createOpts.features);
-      if (
-        workbookEnabled ||
-        (await listWorkbooks(opts.name, home)).length > 0
-      ) {
-        try {
-          await startWorkbooks();
-        } catch (err) {
-          (logger.warn ?? logger.info)(
-            `Starting the Workbook viewers skipped: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        }
-      }
-
-      async function startWorkbooks(): Promise<void> {
-        const { workbooks, removed } = await provisionWorkbooks({
+      // Routes and Workbooks (#155, #157), now that the clones and their
+      // worktrees (#158) are in: one managed viewer per `.workbook/` (or none
+      // left over without the feature), and a route per project. The same
+      // sync the host-side daemon runs later, here for everything present.
+      const hadWorkbooks =
+        hasWorkbookFeature(createOpts.features) ||
+        (await listWorkbooks(opts.name, home)).length > 0;
+      try {
+        const { workbooks } = await syncRoutes({
           name: opts.name,
           home,
-          repos: createOpts.repos ?? [],
-          declaredPorts: createOpts.ports ?? [],
-          enabled: workbookEnabled,
+          always: true,
+          log: (line) => progressOut.write(`\n  ${dim(line)}\n`),
+          exec: realContainerExec,
+          ...(opts.proxyDocker ? { proxyDocker: opts.proxyDocker } : {}),
         });
-        const routed = await syncDynamicConfig(
-          opts.name,
-          createOpts.ports ?? [],
-          {
-            monocerosHome: home,
-            services: httpServices(createOpts.services),
-          },
-        );
-        if (routed && workbooks.length > 0) {
-          await ensureProxy({
-            ...(opts.proxyDocker ? { docker: opts.proxyDocker } : {}),
-            monocerosHome: home,
+        if (hadWorkbooks) {
+          await writeBriefing({
+            targetDir,
+            createOpts,
+            components: await loadComponentCatalog(),
             hostPort: machine.hostPort,
-            logger: containerLogger,
+            workbooks,
           });
-          // Without a declared port the container was created off the proxy
-          // network; join it live so the viewer routes do not answer 502.
-          await attachWorkbenchToProxy(
-            {
-              name: opts.name,
-              composeProject: composeProjectName(targetDir),
-              hasPorts: true,
-              services: [],
-            },
-            { ...(opts.proxyDocker ? { docker: opts.proxyDocker } : {}) },
-          );
         }
-        if (removed.length > 0) {
-          progressOut.write(
-            `\n  ${dim(`Workbook viewers removed: ${removed.join(', ')}`)}\n`,
-          );
-        }
-        if (workbooks.length > 0) {
-          progressOut.write(`\n  ${dim('starting the Workbook viewers…')}\n`);
-          for (const wb of workbooks) {
-            await runAppCtl(opts.name, ['start', wb.app]);
-          }
-        }
-        await writeBriefing({
-          targetDir,
-          createOpts,
-          components: await loadComponentCatalog(),
-          hostPort: machine.hostPort,
-          workbooks,
-        });
+      } catch (err) {
+        (logger.warn ?? logger.info)(
+          `Syncing the routes and Workbook viewers skipped: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
 
       const summaryLines = buildApplySummary(createOpts);

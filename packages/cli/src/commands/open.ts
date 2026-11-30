@@ -1,6 +1,7 @@
 import { defineCommand } from 'citty';
 import { OPEN_TOOLS, runOpen } from '../open/index.js';
 import { dispatch } from './_dispatch.js';
+import { catchUpRoutes } from '../devcontainer/bridge-daemon.js';
 
 export const openCommand = defineCommand({
   meta: {
@@ -22,6 +23,10 @@ export const openCommand = defineCommand({
     },
   },
   run({ args }) {
-    return dispatch(() => runOpen({ name: args.name, tool: args.tool }));
+    return dispatch(async () => {
+      // Routes and Workbook viewers created since the last sync (#155).
+      await catchUpRoutes(args.name);
+      return runOpen({ name: args.name, tool: args.tool });
+    });
   },
 });

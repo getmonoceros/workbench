@@ -244,3 +244,25 @@ export async function listApps(name: string, home?: string): Promise<string[]> {
   await walk(projectsRoot, '', 0);
   return out.sort();
 }
+
+/**
+ * The places a project (and a Workbook) is looked for: every directory
+ * directly under `projects/` and every repository path from the yml.
+ */
+export async function projectCandidates(
+  root: string,
+  repoPaths: readonly string[],
+): Promise<string[]> {
+  const candidates = new Set<string>();
+  try {
+    for (const e of await fs.readdir(path.join(root, 'projects'), {
+      withFileTypes: true,
+    })) {
+      if (e.isDirectory() && !e.name.startsWith('.')) candidates.add(e.name);
+    }
+  } catch {
+    // no projects yet
+  }
+  for (const p of repoPaths) candidates.add(p);
+  return [...candidates].sort();
+}
