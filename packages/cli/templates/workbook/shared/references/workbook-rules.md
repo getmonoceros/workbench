@@ -184,9 +184,9 @@ edge: `[J-001](/journeys/J-001)`, `[E-002](/enablers/E-002)`,
 ## Commit every change
 
 The viewer and you share these files, and the viewer reads its history from git.
-So every change you make is committed, at once, one commit per change: an artifact
-the user confirmed, a revision of it, a set of comments worked in. An uncommitted
-edit holds back every incoming change to that file in the viewer.
+So every change you make is committed, at once, one commit per change: an entity
+as soon as it is written, a revision of it, a set of comments worked in. An
+uncommitted edit holds back every incoming change to that file in the viewer.
 
 ```sh
 git -C projects/<project>/.workbook add <files>
@@ -222,6 +222,45 @@ EOF
 
 Without git ("Only write the files"), skip this section.
 
+## The chat asks, the Workbook shows
+
+The user reviews what you write in the viewer, where they can answer a single
+step, pain point or capability with a comment on exactly that block. In a chat
+they cannot: a reply to a persona pasted into the chat answers all of it or none
+of it. So the content goes into the Workbook, and the chat carries the questions.
+
+- **The chat is for questions only**: what the Workbook and the dialog do not
+  answer and you cannot derive. Which flows the product has, a gap in the
+  material, a decision between real alternatives. One at a time, as a choice
+  where there are options.
+- **Never a draft in the chat.** Do not show a persona, a journey, a section, a
+  model or a list of stories in the chat, and do not ask the user to confirm
+  content before you write it. Do not paraphrase finished content back for an
+  okay. Content goes into its file.
+- **Write each entity as soon as it stands**, one commit each ("Commit every
+  change"), so the viewer shows it while the dialog goes on. A new journey or
+  enabler is written `blue`: written, nobody has looked at it yet.
+- **Unsure is not unbacked.** A fact the material does not carry is still a
+  question ("Invent nothing"). A judgement you made on backed material - where
+  one flow ends and the next begins, which group an expectation belongs to, a
+  wording that reads the dialog one way - is written, and named at the end.
+- **What a person wrote is still asked about.** A change to a section a person
+  wrote is a question, not an edit ("Sections the human wrote are the
+  calibration").
+
+**At the end, a short list**, in the user's language:
+
+1. One line per entity you wrote or changed, with its viewer link: the address
+   from "Starting a Workbook" plus the route, `/brief`, `/personas/<id>`,
+   `/journeys/<id>`, `/enablers/<id>`, `/stories/<id>`, `/tasks/<id>`,
+   `/domain`, `/design`, `/design-system` or `/technical-brief`. A block on a
+   page is its id after `#`: `/journeys/J-003#pain-relayout`.
+2. The places where you were unsure, each with its link and one clause on why, so
+   the user looks at those first.
+3. The next step.
+
+The user answers in the viewer, with comments, and the next run works them in.
+
 ## Comments are the work order
 
 Comments are files in `comments/`, one per comment:
@@ -242,12 +281,21 @@ often carry the decision. Work from them, not from your own impression of the
 file.
 
 - **Never edit or delete a comment file's body**: it is its author's.
-- **The `status` is the owner's.** After you worked a comment in, ask whether to
-  mark it merged (or discarded). Only when the user is the entity's `owner` and
-  says yes, set `status: merged` in the same commit, with a trailer
+- **The `status` is the owner's.** After you worked comments in, ask once,
+  listing them, which to mark merged (or discarded). Only when the user is the
+  entity's `owner` and says yes, set `status: merged` and commit it, one trailer
+  per comment:
   `{"artifact":"comment","id":"<file stem>","op":"edit","target":"status"}`.
   Otherwise say that the owner marks it in the viewer.
 - **You do not write comments.** A comment always has a human author.
+
+**Working the comments in.** When the user says to work the comments in, or a
+run starts on an artifact that has open comments, read the open ones on the
+artifacts this skill writes and revise the files from them before anything new.
+Each entity's revision is a commit of its own, one trailer per block it changed.
+Then give the list from "The chat asks, the Workbook shows", one line per
+comment: its link, what you changed, or why you did not follow it. Then ask the
+merged question above.
 
 ## Before every commit: the integrity check
 
@@ -282,16 +330,16 @@ around expectation titles, and an entire command-line application.
 
 Plausible is not the test. Backed is.
 
-### A proposal stands in the question
+### A choice stands in the question
 
-When you ask the user to confirm or correct something you propose (a sentence, a
-section, a list of names), put the proposal into the question itself: the text
-the question dialog shows. Never write it as a message just before the question.
-Some agents draw the dialog over the text above it, and the user is then asked to
-confirm something they cannot see.
+When you ask the user to choose (between options, a name, a yes or no), put the
+options into the question itself: the text the question dialog shows. Never
+write them as a message just before the question. Some agents draw the dialog
+over the text above it, and the user is then asked to pick from something they
+cannot see.
 
-If the proposal is too long for the question, show it on its own, and ask in your
-next message, once the user has had it in front of them.
+A proposal too long for a question is content: write it into its file and name
+it at the end ("The chat asks, the Workbook shows").
 
 ### No commercial internals
 
@@ -325,10 +373,12 @@ Writing an artifact regularly exposes that an upstream one is wrong: the brief i
 missing a core capability, or has one that is wrong, or has two that are the same
 thing. In one run this happened four times.
 
-So after the coverage check, ask explicitly: **what did this change about the
-brief?** Collect the changes, work them into the upstream artifact in one pass
-(its own commit), and only then build the downstream artifacts on it. A finding
-you carry forward silently becomes a defect in every file after it.
+So after the coverage check, check explicitly: **what did this change about the
+brief?** Work the changes into the upstream artifact in one pass (its own
+commit), name them in the list at the end, and only then build the downstream
+artifacts on it. Adding or rewording is written; taking away or merging what the
+user stated is a decision, and asked first. A finding you carry forward silently
+becomes a defect in every file after it.
 
 ### Derived sections go stale
 
@@ -426,7 +476,8 @@ builds.
   blue journey gets no area, only an open point.
 - **Every pass over the domain model may add an area**, and none is settled ahead
   of the journeys that justify it.
-- **Areas are confirmed with the user one at a time**, never accepted in bulk.
+- **Each area is a decision, asked one at a time**, never accepted in bulk: its
+  name, its purpose and the entities it owns stand in the question.
 - **One area is a valid answer** for a small product. Say so rather than inventing
   a cut.
 - **No circle between areas.** If A reads from B, B does not read from A.

@@ -296,8 +296,10 @@ one came from, and the flow as it now stands. Show the README in full - it is
 short and it is the file strangers read. Then ask once whether it fits and
 integrate the corrections.
 
-This step exists because the previous three each produce content and none of
-them is a decision the user saw in full. Without the gate, a skill that says
+Unlike the Workbook skills, this one asks before it writes: its files are not in
+the Workbook, the viewer does not show them, and nobody can comment on a line of
+them there. This step exists because the previous three each produce content and
+none of them is a decision the user saw in full. Without the gate, a skill that says
 "propose" in prose gets read as "write" by anyone following the numbered
 structure - and the flow, which was meant to be a proposal, lands in the file
 unasked.

@@ -1,6 +1,6 @@
 ---
 name: discovery-design-workbook
-description: Derives the design brief for a product from the brief, personas, and journeys through a guided dialog - north star, brand personality, design principles, visual direction, key screens, interaction, and accessibility - and writes it as the design of the project's Workbook. Hands over a generation prompt for the design system and a hi-fi prototype, and takes the generated tokens and prototype into the Workbook once they exist. Use this skill when someone wants to work out the design direction, the design briefing, or the basis for a design system and a prototype.
+description: Derives the design brief for a product from the brief, personas, and journeys through a guided dialog - north star, brand personality, design principles, visual direction, key screens, interaction, and accessibility - and writes it as the design of the project's Workbook. Hands over a generation prompt for the design system and a hi-fi prototype, and takes the generated tokens and prototype into the Workbook once they exist. Use this skill when someone wants to work out the design direction, the design briefing, or the basis for a design system and a prototype. Also use it to work in the comments on the design or the design system.
 ---
 
 # Design Brief (Workbook)
@@ -52,7 +52,9 @@ directive names stay as the template has them.
 
 ## Principles
 
-- **Keep it lean**, propose rather than interrogate, one topic at a time.
+- **Keep it lean**, one topic at a time. Ask what the sources do not answer, then
+  write; no draft in the chat (`references/workbook-rules.md`, "The chat asks,
+  the Workbook shows").
 - **Described items, not a keyword dump** - each card a sentence or two with the
   *why*.
 - **Key screens fall out of the journeys** - one screen per important journey.
@@ -67,18 +69,19 @@ No `workbook.yml`: stop and say that the brief comes first
 (`discovery-brief-workbook`).
 
 Read `brief.md`, `personas/`, `journeys/`, and `domain-model.yml` if it exists (it
-names the things a screen shows and lists). Summarize the intended feeling and
-the key journeys and confirm with the user. Name the journeys whose `status` is
+names the things a screen shows and lists). Name the journeys whose `status` is
 not `green`: the screens taken from them are provisional. Do not stop because of
 it. Do not read `technical-brief.md`.
 
 **`design.md` exists**: read it, the comments on it and `git log` of the file
-(who wrote which section), and ask whether to revise it. When the user comes back
-with a generation result, go straight to "Take in the generation result".
+(who wrote which section). Open comments are worked in first ("Working the
+comments in" in the rules); otherwise ask what the user wants to change. When the
+user comes back with a generation result, go straight to "Take in the generation
+result".
 
 ### Step 1: Work section by section
 
-Make a concrete proposal per section and let the user correct it.
+Derive each section from the sources, and ask where they do not decide it.
 
 1. **Design goal (north star)** - one sentence: which feeling or outcome the
    design must achieve.
@@ -98,12 +101,12 @@ Make a concrete proposal per section and let the user correct it.
 For real choices, ask with the options laid out, as a choice, one question at a
 time.
 
-### Step 2: Confirm and check coverage
+### Step 2: Check coverage
 
-Check: does every important journey have a key screen? Summarize the design brief
-and get confirmation. Then ask: what did this change about the brief, the
-personas or the journeys? Work those changes in upstream first, in their own
-commit.
+Check: does every important journey have a key screen? Then check what this
+changed about the brief, the personas or the journeys, and work those changes in
+upstream first, in their own commit ("Feed findings back upstream" in the
+rules).
 
 ## Finish: write the design
 
@@ -131,7 +134,9 @@ commit.
    so the user can copy it with one click.
 6. Say in one sentence: the user pastes this prompt into Claude Design (or Figma
    Make), and brings the token file and the prototype back to this skill, now or
-   in a later session, to take them into the Workbook.
+   in a later session, to take them into the Workbook. Then give the list from
+   "The chat asks, the Workbook shows": the link `/design` and the sections you
+   were unsure about.
 7. Name the next step, by skill name: the generation and its intake (this skill)
    while there is no design system or prototype; the domain model
    (`discovery-domain-model-workbook`) or the technical brief
@@ -155,7 +160,7 @@ result, the design brief is all this skill writes.
    regenerated as a whole, not reconciled by hand; read the comments on
    `design-system` first.
 2. **Prototype → `prototypes/<name>/`** with `index.html` as its entry, `<name>` a
-   short slug you propose (the product name) in the question. It has to open as
+   short slug of the product name. It has to open as
    `index.html` without a build step; a prototype that needs one (a React
    project) is not copied - ask for a static export instead. Set
    `prototype: prototypes/<name>` in `design.md` and name the path in the
@@ -166,8 +171,9 @@ result, the design brief is all this skill writes.
      regenerated: `design-system: regenerate the tokens`, `"op":"edit"`.
    - `design: add the prototype` with the prototype files and `design.md`,
      trailer `{"artifact":"doc","id":"design","op":"edit","target":"section#<slug of the delivery heading>"}`.
-4. Tell the user the paths, and name the next step (Finish, step 7).
+4. Give the links (`/design-system`, `/design`), and name the next step (Finish,
+   step 7).
 
 ## Style
 
-- Propose rather than interrogate, one "why" sentence per decision.
+- Ask rather than guess, one "why" sentence per decision.

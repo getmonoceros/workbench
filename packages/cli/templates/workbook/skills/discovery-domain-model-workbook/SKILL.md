@@ -1,6 +1,6 @@
 ---
 name: discovery-domain-model-workbook
-description: Derives the business domain model for a product from the brief and the journeys through a guided dialog - entities, relationships, attributes, states, enumerations, subject areas - and writes it as the domain model of the project's Workbook (.workbook/domain-model.yml). Use this skill when someone wants to work out the data model, the entities, the domain objects, the attributes, the relationships between them, or the states an object can be in. The domain model is the reference every story is built against, and it feeds the storage decision in the technical brief.
+description: Derives the business domain model for a product from the brief and the journeys through a guided dialog - entities, relationships, attributes, states, enumerations, subject areas - and writes it as the domain model of the project's Workbook (.workbook/domain-model.yml). Use this skill when someone wants to work out the data model, the entities, the domain objects, the attributes, the relationships between them, or the states an object can be in. The domain model is the reference every story is built against, and it feeds the storage decision in the technical brief. Also use it to work in the comments on the domain model.
 ---
 
 # Domain Model (Workbook)
@@ -77,16 +77,16 @@ another entity's name) stay verbatim in every language.
 
 - **Business, not technical.** Entities and attributes are named so a domain
   expert recognizes them. No `usr_tbl`, no `fk_`, no surrogate-key debates.
-- **Propose, don't interrogate.** Present candidates from the journeys; the user
-  corrects. The proposal stands in the question.
-- **Sketch before detail.** A text sketch of entities and their obvious
-  relationships comes first, before any attribute is discussed. It surfaces a
-  misunderstanding while it is still cheap.
+- **Ask, then write.** Ask only what the journeys and the dialog leave open
+  (entity or attribute, a synonym, a state nobody named), then write the model.
+  No list of entities and no sketch in the chat
+  (`references/workbook-rules.md`, "The chat asks, the Workbook shows"): the
+  viewer draws the model, and the user comments on an entity or an area there.
 - **Iteration is normal.** If an attribute turns out to be an entity, go back
   and add it. Revisions are a sign the analysis is working, not a mistake.
 - **The entities and relationships are authoritative, the diagram is derived.**
   The viewer draws the picture from the same file; `diagram` is written last,
-  from what was confirmed, and never says anything the entries do not.
+  from the entries, and never says anything the entries do not.
 
 ## Procedure
 
@@ -101,15 +101,13 @@ journeys are the richer source: they say what the persona actually handles. Ther
 are no journeys yet: say that the model is cut from them and name
 `discovery-personas-journeys-workbook`.
 
-Give one integrated summary, not three separate reports: what the product is,
-which entity candidates you see from the nouns, which relationships are already
-derivable, and what is still unclear. Name the journeys whose `status` is not
-`green` (`references/workbook-rules.md`, "A journey carries a readiness"): what
-the model takes from them is provisional. Do not stop because of it. Then ask:
-"Have I got the context right? Anything missing?"
+Name the journeys whose `status` is not `green` (`references/workbook-rules.md`,
+"A journey carries a readiness"): what the model takes from them is provisional.
+Do not stop because of it.
 
-**Existing domain model**: `domain-model.yml` exists. Read it and its comments,
-and ask, as a choice, whether to revise it or start fresh. Before you remove or
+**Existing domain model**: `domain-model.yml` exists. Read it and its comments.
+Open comments are worked in first ("Working the comments in" in the rules);
+otherwise ask, as a choice, whether to revise it or start fresh. Before you remove or
 rename a subject area, read the `subjectArea` of every file in `stories/`: a
 story that names it loses its area.
 
@@ -118,7 +116,8 @@ story that names it loses its area.
 Settle the **naming language** first (see above): English by default, one
 question, then it holds for every name in the file.
 
-Present the candidates from the noun analysis. Then settle, together:
+Take the candidates from the nouns of the journeys. Settle these, and ask only
+where the material does not decide them:
 
 - **Entity or attribute?** Rule of thumb: are there several instances of it that
   are told apart and referred to on their own? Then it is an entity. A colour, a
@@ -131,22 +130,10 @@ Present the candidates from the noun analysis. Then settle, together:
   system, and a second word for the same thing is a translation every reader
   has to make.
 
-Confirm the list, then **immediately show a rough sketch in the chat** -
-entities and the obvious relationships only, no attributes, as plain sentences:
-
-```
-Ein Handout ist unter genau einer Adresse erreichbar.
-Eine Adresse gehört zu höchstens einem Handout.
-Ein Handout hat beliebig viele Aufrufe.
-```
-
-Sentences, not `Handout --1-- Adresse`: with that notation nobody can tell which
-side the `1` belongs to, and it takes two lines to say one thing.
-
 ### Step 2: Relationships
 
-Propose the relationships from the sketch and the journeys. Do **not** walk
-every possible pair; beyond five entities that is exhausting and rarely needed.
+Take the relationships from the journeys. Do **not** walk every possible pair;
+beyond five entities that is exhausting and rarely needed.
 
 Per relationship: the two entities, a verb or a role, and the multiplicities for
 both directions. One relationship stays **one** entry, not one per direction.
@@ -240,7 +227,7 @@ Group the entities into subject areas (`references/workbook-rules.md`, "Subject
 areas grow with the journeys"). An area owns its entities: only it creates and
 changes them; others may read them, never write.
 
-Propose the cut from the transitions and the journeys. Entities that change
+Derive the cut from the transitions and the journeys. Entities that change
 together in one step belong together. Entities with a lifecycle and rhythm of
 their own - a half-yearly round, a development plan that runs across rounds -
 are separate. Personal and non-personal data are a strong boundary: an area
@@ -249,30 +236,25 @@ without personal data stays free of it.
 Per area: a name, its purpose in one sentence, the entities it owns, what it
 reads from which other area, and why. The direction runs one way; a circle means
 the cut is wrong. Only journeys that are `yellow` or `green` count; what a `blue`
-journey would add is an open point. Confirm each area with the user, one at a
-time. A single area is a valid answer for a small product - say so rather than
-inventing a cut.
+journey would add is an open point. Each area is a decision: ask it, one at a
+time, with its name, purpose and entities in the question. A single area is a
+valid answer for a small product - say so rather than inventing a cut.
 
 **The area name is what a story names in `subjectArea`.** It is a short
 lower-case slug (`content`, `output`, `assessment`), and once written it stays:
 renaming it means every story that names it has to follow.
 
-### Step 6: Consolidate, then feed back
+### Step 6: Feed back
 
-Present the whole model as text: entities with attributes, references included,
-relationships with multiplicities, states with what follows, subject areas. Ask
-what is missing, what is redundant, and whether it matches the business reality.
-
-Then the mandatory step back: **what did this change about the brief or the
+The mandatory step back: **what did this change about the brief or the
 journeys?** Working out a model regularly exposes a core capability that is
 missing, a journey that skips a step, or two capabilities that are the same
-thing. Collect those, work them into `brief.md` and the journey files in one pass
-(their own commit, before the model's), and only then let the technical brief
-and planning build on it. A `green` journey revised in substance is said out
-loud, with the question whether it goes back to `yellow`. A finding carried
-forward silently becomes a defect in every artifact after it.
-
-Get final confirmation.
+thing. Work those into `brief.md` and the journey files in one pass (their own
+commit, before the model's; "Feed findings back upstream" in the rules), and
+only then let the technical brief and planning build on it. A `green` journey
+revised in substance is said out loud, with the question whether it goes back to
+`yellow`. A finding carried forward silently becomes a defect in every artifact
+after it.
 
 ## Finish: write the domain model
 
@@ -295,7 +277,7 @@ Get final confirmation.
      `domain: Handout gets a status`), trailer
      `{"artifact":"doc","id":"domain","op":"edit","target":"body"}`. A revision
      that only fixes wording starts with `docs:` (`docs: domain: fix a typo`).
-   - Comments worked in and marked merged by the owner go into the same commit,
+   - Comments the owner marked merged after the revision: a commit of their own,
      one trailer each, e.g.
      `{"artifact":"comment","id":"2026-11-19T0914-a3f2","op":"edit","target":"status"}`.
    - Findings fed upstream come first, in their own commit with the brief's or
@@ -304,9 +286,11 @@ Get final confirmation.
      `{"artifact":"doc","id":"brief","op":"add","target":"capability#export-history"}`,
      or `J-002: add the archiving step` with
      `{"artifact":"journey","id":"J-002","op":"add","target":"step#4c9e2a1"}`.
-6. Tell the user the path. When an entity, area or enumeration was renamed, say
-   which comments are anchored to the old name (`entity.<Name>`, `area.<name>`,
-   `enum.<Name>`): they stay as written, and the owner settles them in the viewer.
+6. Give the list from "The chat asks, the Workbook shows": the link `/domain`,
+   and the entities, attributes or states you were unsure about. When an entity,
+   area or enumeration was renamed, say which comments are anchored to the old
+   name (`entity.<Name>`, `area.<name>`, `enum.<Name>`): they stay as written,
+   and the owner settles them in the viewer.
 7. Name the next step (`references/workbook-rules.md`, "Name the next step when
    you finish"): the technical brief (`discovery-tech-frame-workbook`), which
    takes its storage decision from this model. When `design.md` does not exist
@@ -315,8 +299,7 @@ Get final confirmation.
 
 ## Style
 
-- Propose, don't interrogate; one topic at a time.
-- Sketch early, in text.
+- Ask rather than guess; one topic at a time.
 - Explain a modelling term when the user hesitates, using an example from their
   own product rather than a webshop.
 - Allow iteration: going back to step 1 is normal.

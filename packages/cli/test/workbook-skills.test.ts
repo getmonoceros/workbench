@@ -249,6 +249,68 @@ describe('the skill texts', () => {
     }
   });
 
+  describe('write first, review in the viewer', () => {
+    // The user answers a single step or pain point with a comment in the
+    // viewer; a draft pasted into the chat can only be answered as a whole.
+    const WRITES_THE_WORKBOOK = WORKBOOK_SKILLS.filter(
+      (s) => s !== 'handoff-project-files-workbook',
+    );
+    const ASKS_TO_CONFIRM_CONTENT = [
+      /get (final )?confirmation/i,
+      /paraphrase/i,
+      /confirm with the user/i,
+      /,? and confirm\b/i,
+      /confirm the list/i,
+      /does this fit/i,
+      /as soon as the user confirms/i,
+      /show it on its own/i,
+      /before you write anything\.$/im,
+    ];
+
+    it('the rules keep the chat for questions and end with viewer links', async () => {
+      const rules = await readFile(
+        path.join(TEMPLATES, 'shared', 'references', 'workbook-rules.md'),
+        'utf8',
+      );
+      expect(rules).toContain('## The chat asks, the Workbook shows');
+      expect(rules).toContain('**Never a draft in the chat.**');
+      expect(rules).toMatch(/new journey or\s+enabler is written `blue`/);
+      expect(rules).toContain('/journeys/J-003#pain-relayout');
+      expect(rules).toContain('**Working the comments in.**');
+    });
+
+    for (const skill of WRITES_THE_WORKBOOK) {
+      it(`${skill} writes without asking to confirm the content`, async () => {
+        const md = await readFile(
+          path.join(TEMPLATES, 'skills', skill, 'SKILL.md'),
+          'utf8',
+        );
+        const prose = md.replace(/\s+/g, ' ');
+        for (const re of ASKS_TO_CONFIRM_CONTENT) {
+          expect(md, `${skill} matches ${re}`).not.toMatch(re);
+          expect(prose, `${skill} matches ${re}`).not.toMatch(re);
+        }
+        expect(prose).toContain('The chat asks, the Workbook shows');
+        expect(prose).toContain('Working the comments in');
+        expect(md).toMatch(/^description: .*work in the comments/m);
+      });
+    }
+
+    it('the handoff still asks first: its files are not in the viewer', async () => {
+      const md = await readFile(
+        path.join(
+          TEMPLATES,
+          'skills',
+          'handoff-project-files-workbook',
+          'SKILL.md',
+        ),
+        'utf8',
+      );
+      expect(md).toContain('## Step 4: Confirm, before anything is written');
+      expect(md).toContain('the viewer does not show them');
+    });
+  });
+
   it('points every ref upstream: no stored reverse lists', async () => {
     // A journey's stories, a persona's journeys, an enabler's tasks are
     // derived by the viewer, never written into a template's frontmatter.

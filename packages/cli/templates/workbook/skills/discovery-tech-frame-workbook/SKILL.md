@@ -1,6 +1,6 @@
 ---
 name: discovery-tech-frame-workbook
-description: Works the brief and the domain model into concrete technology decisions for a product - backend, frontend, auth, data storage, object storage, external services - through a guided dialog, maps them onto a Monoceros workbench, and writes them as the technical brief of the Workbook in the project's .workbook/. Use this skill when someone wants to set the technical frame, the stack, the architecture, or the workbench setup for a product. The result is the source for monoceros init and the architecture reference for the build.
+description: Works the brief and the domain model into concrete technology decisions for a product - backend, frontend, auth, data storage, object storage, external services - through a guided dialog, maps them onto a Monoceros workbench, and writes them as the technical brief of the Workbook in the project's .workbook/. Use this skill when someone wants to set the technical frame, the stack, the architecture, or the workbench setup for a product. The result is the source for monoceros init and the architecture reference for the build. Also use it to work in the comments on the technical brief.
 ---
 
 # Technical Brief (Workbook)
@@ -189,9 +189,9 @@ Find the project (`references/workbook-rules.md`, "Where the Workbook lives").
   take the pasted `list-components` output (see "The builder's own templates").
 - Call the catalog and docs tools (`list_components` / `search_docs` and
   friends; see "Two sources").
-- Read `brief.md`. Take its "Assumptions / frame" section as the starting point.
-  Summarize what is already implied (platform, login, external services) and
-  confirm with the user.
+- Read `brief.md`. Take its "Assumptions / frame" section as the starting point:
+  what it already implies (platform, login, external services) is not asked
+  again.
 - **Read `domain-model.yml`** if it exists: the entities, their volumes, and
   their states tell you what the storage actually has to do. If there is none,
   say so and note that the storage decision rests on less than it could. Take
@@ -206,13 +206,16 @@ Find the project (`references/workbook-rules.md`, "Where the Workbook lives").
   delivery. Take that section as given; it is not reopened here.
 - Take from each source only what changes a technology decision. The brand
   personality, the visual direction and the pain points are not your business.
-- **Existing technical brief**: one per product. Read it and its comments, and
-  ask whether to revise it.
+- **Existing technical brief**: one per product. Read it and its comments. Open
+  comments are worked in first ("Working the comments in" in the rules);
+  otherwise ask what the user wants to change.
 
-### Step 1: Work out decisions (propose, don't interrogate)
+### Step 1: Work out decisions
 
-Go through these areas, make one concrete proposal per area with a rationale,
-the user corrects. Not every area applies.
+Go through these areas and decide each with a rationale, from the sources. Ask
+only where the sources leave a real choice (below). Not every area applies. No
+draft of the decisions in the chat (`references/workbook-rules.md`, "The chat
+asks, the Workbook shows").
 
 - **Backend**: language and role.
 - **Frontend / UI**: if the brief implies a browser interface. The design has
@@ -366,7 +369,7 @@ check it against the lists:
 
 Translate the decisions into catalog ids:
 
-- **`name`**: the workbench name. Propose the project's slug in the question.
+- **`name`**: the workbench name, the project's slug.
 - **`languages`**: every language the build needs (`node:22`).
 - **`services`**: only services from the catalog or the pasted output (networked
   containers), the team's own first (principle 6). By name only, never with
@@ -413,11 +416,10 @@ Translate the decisions into catalog ids:
   `repos` entry. The "is there a repo?" question (choice) and the URL question
   (free text) are **two** steps.
 
-### Step 3: Confirm
+### Step 3: Feed back
 
-Summarize the technical brief, get confirmation, integrate corrections. Then ask
-**what this changed about the brief or the domain model**, and work the answers
-in first ("Feed findings back upstream").
+Check **what this changed about the brief or the domain model**, and work it in
+first ("Feed findings back upstream").
 
 ## Setting open points correctly
 
@@ -506,8 +508,9 @@ knows.
      A change to the `monoceros` mapping or the `diagram` alone has no block
      of its own: say it in the subject (`technical-brief: add mailpit to the
      workbench`), and the viewer reads it from the diff.
-5. Tell the user the path, and that the viewer shows the `init` and the `add-*`
-   commands on the technical brief page.
+5. Give the list from "The chat asks, the Workbook shows": the link
+   `/technical-brief`, where the viewer also shows the `init` and the `add-*`
+   commands, and the decisions you were unsure about.
 6. Name the next step: planning (`planning-stories-tasks-workbook`) once the
    design is done as well; if `design.md` does not exist and the product has a
    user interface, name the design (`discovery-design-workbook`) too and let the
@@ -515,7 +518,7 @@ knows.
 
 ## Style
 
-- Lean, propose rather than interrogate, one topic at a time.
+- Lean, ask rather than guess, one topic at a time.
 - One "why" sentence per decision.
 - Model and catalog always from the MCP (or the fallback sources), never from
   memory.

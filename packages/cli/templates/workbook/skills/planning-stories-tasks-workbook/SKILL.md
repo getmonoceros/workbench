@@ -1,6 +1,6 @@
 ---
 name: planning-stories-tasks-workbook
-description: 'Derives the backlog - stories for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it.'
+description: 'Derives the backlog - stories for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it. Also use it to work in the comments on stories, enablers and tasks.'
 ---
 
 # Planning: Stories, Enablers & Tasks (Workbook)
@@ -136,11 +136,13 @@ the chain. A missing domain model, technical brief or design: name it with its
 skill (`discovery-domain-model-workbook`, `discovery-tech-frame-workbook`,
 `discovery-design-workbook`) and go on only on the user's word.
 
-Summarize which journeys, personas and enablers exist, and confirm. List the
-journeys and enablers **by readiness** (their `status`): that list says what this
-run will create. If the user says one is up for agreement or agreed, set its
-`status` to `yellow` or `green` (a one-field commit, see the Finish) and go on.
-Never on your own judgement.
+Sort the journeys and enablers **by readiness** (their `status`): that says what
+this run will create, and name it in a line or two. If the user says one is up
+for agreement or agreed, set its `status` to `yellow` or `green` (a one-field
+commit, see the Finish) and go on. Never on your own judgement.
+
+Open comments on a story, enabler or task are worked in first ("Working the
+comments in" in the rules).
 
 The **domain model is the reference for every story that touches data**: entity
 names, attributes, states. Take them from there verbatim instead of inventing
@@ -181,18 +183,20 @@ whose function needs it, and becomes a task only if no function needs it. An
 open point that is a real **question** blocking how stories get cut is an
 `exploration`, with that `:::open` id in `decisions`.
 
-Propose each enabler with its kind, its reason and its scope, and confirm one at
-a time. A new enabler is written `blue`. Its tasks follow once the user says it
-is agreed (`green`), in this run or a later one. An exploration's tasks end in
+Write each enabler with its kind, its reason and its scope, one commit each, and
+name the bullet of the test that holds in the list at the end. A new enabler is
+written `blue`. Its tasks follow once the user says it is agreed (`green`), in
+this run or a later one. An exploration's tasks end in
 the decision recorded in the technical brief: the `:::open` becomes a
 `:::decision` with the same id ("Anchors" in the rules).
 
 ### Step 3: Cut the stories
 
-Per **green** journey, propose as many stories as the journey needs. Cut along
-the function, never along the layer. "Upload endpoint" plus "upload screen" is
-one story, not two. A list of cuts is long: show it on its own and ask in your
-next message ("A proposal stands in the question").
+Per **green** journey, cut as many stories as the journey needs. Cut along the
+function, never along the layer. "Upload endpoint" plus "upload screen" is one
+story, not two. No list of cuts in the chat (`references/workbook-rules.md`, "The
+chat asks, the Workbook shows"): the stories go into their files, and the user
+comments on a cut in the viewer.
 
 Each story has these parts (exact layout in
 [`references/templates.md`](references/templates.md)):
@@ -229,7 +233,7 @@ once it is done.
 
 ### Step 4: Self-check every story
 
-Walk the list once more and answer for each story:
+Before you write the stories, answer for each one:
 
 1. What can the persona do afterwards that they could not do before? One
    sentence. No answer means it is not a story: fold it into the story that
@@ -239,7 +243,8 @@ Walk the list once more and answer for each story:
 4. Does it depend on a sibling story landing first? Then the cut is horizontal.
    Re-cut.
 
-Report the result of this pass to the user before you write anything.
+Fix what the pass turns up before writing, and name what it changed in the list
+at the end.
 
 ### Step 5: Order
 
@@ -248,7 +253,8 @@ backlog, not journey by journey: journeys interleave when one journey's function
 is worthless without another's (a link nobody can open is not a delivered
 function). A hard date among a journey's risks weighs in the order too. An
 enabler a story depends on comes before it. The Workbook stores no rank: give
-the new files their ids in the agreed order, and tell the user the order.
+the new files their ids in that order, and name the order in the list at the
+end.
 
 ## Finish: write the work items
 
@@ -268,14 +274,13 @@ the new files their ids in the agreed order, and tell the user the order.
    - every `status` of a story or task is one of `workbook.yml` `board`, every
      criterion is written open.
 4. Commit (`references/workbook-rules.md`, "Commit every change"), one commit per
-   work item or per confirmed journey's set of stories:
-   - The stories of one journey: subject `J-001: add stories S-012 to S-015`,
-     one trailer per story,
+   work item:
+   - A story: subject `S-012: add the story`, trailer
      `{"artifact":"story","id":"S-012","op":"add","target":"body"}`.
    - An enabler: subject `E-002: add the enabler`, trailer
      `{"artifact":"enabler","id":"E-002","op":"add","target":"body"}`. Its tasks,
-     once it is green: `E-002: add tasks T-004 to T-006`, one
-     `{"artifact":"task","id":"T-004","op":"add","target":"body"}` each.
+     once it is green: `T-004: add the task`, trailer
+     `{"artifact":"task","id":"T-004","op":"add","target":"body"}`.
    - A revision: subject `S-013: <what changed>`, one trailer per changed block,
      e.g. `{"artifact":"story","id":"S-013","op":"add","target":"criterion#export-gesperrt"}`,
      `{"artifact":"story","id":"S-013","op":"edit","target":"intro"}` for the
@@ -283,9 +288,10 @@ the new files their ids in the agreed order, and tell the user the order.
      story moved to another journey.
    - A readiness the user set: subject `J-003: status yellow -> green`, trailer
      `{"artifact":"journey","id":"J-003","op":"edit","target":"status"}`.
-   - Comments worked in go in the same commit, their `status` only as the rules
-     say ("Comments are the work order").
-5. Tell the user the ids, the order, and any work item left over.
+   - A comment's `status` only as the rules say ("Comments are the work order").
+5. Give the list from "The chat asks, the Workbook shows": a viewer link per
+   work item, in the order, the cuts you were unsure about, and any work item
+   left over.
 6. Name the next step: the project files (`handoff-project-files-workbook`).
    Where a journey or enabler is still yellow, say that its stories or tasks
    follow with this skill once it is agreed.
@@ -312,5 +318,5 @@ and build green" - derived from the criteria, not a separate field. Whether it
 
 ## Style
 
-- Propose rather than interrogate, one topic at a time.
+- Ask rather than guess, one topic at a time.
 - Write everything a reader sees in the Workbook's language.

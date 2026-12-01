@@ -1,6 +1,6 @@
 ---
 name: discovery-brief-workbook
-description: Turns a raw product idea into a lean one-page brief - problem, audience, core capabilities, scope, success, frame - through a guided dialog, and writes it as the brief of a Workbook in the project's .workbook/, starting the Workbook (and its git branch, on request) when there is none. Use when someone wants to capture an idea, a problem, or a need for a product or feature. The brief is the start of discovery and the basis for personas, journeys, and stories.
+description: Turns a raw product idea into a lean one-page brief - problem, audience, core capabilities, scope, success, frame - through a guided dialog, and writes it as the brief of a Workbook in the project's .workbook/, starting the Workbook (and its git branch, on request) when there is none. Use when someone wants to capture an idea, a problem, or a need for a product or feature. The brief is the start of discovery and the basis for personas, journeys, and stories. Also use it to work in the comments on the brief.
 ---
 
 # Discovery Brief (Workbook)
@@ -41,9 +41,12 @@ language: use it.
 
 - **Keep it lean**: one page, seven short sections. No enterprise apparatus (no
   cost of delay, no OKR baseline). A complete, terse brief beats a stalled dialog.
-- **Propose, don't interrogate**: from what the user says, form a concrete
-  proposal per section. The user corrects, rather than starting from zero.
-- **One section at a time**: not all questions at once.
+- **The dialog gets the idea out of the user's head, the file shows it.** Ask
+  until each section is backed, then write. No draft of the brief in the chat
+  (`references/workbook-rules.md`, "The chat asks, the Workbook shows"): the
+  user corrects it in the viewer, block by block.
+- **One section at a time**: not all questions at once, and none the user has
+  already answered.
 - **Described items, not a keyword dump**: each card says *why* it belongs - not
   just a tag. ("Users with little time who open the app in short moments", not
   "time pressure".)
@@ -55,21 +58,21 @@ language: use it.
 
 Find the project (`references/workbook-rules.md`, "Where the Workbook lives").
 
-- **A Workbook with a brief exists**: read `brief.md` and the comments on it, and
-  ask whether to revise it. One Workbook holds one product; a second product
-  needs a project of its own.
+- **A Workbook with a brief exists**: read `brief.md` and the comments on it.
+  Open comments are worked in first ("Working the comments in" in the rules);
+  otherwise ask what the user wants to change. One Workbook holds one product; a
+  second product needs a project of its own.
 - **No Workbook yet**: this skill starts it. Ask the git question now ("Starting
   a Workbook, and git on request"), and set up what the user chose before the
   first file is written.
 
 Ask the user to describe their idea in their own words, or take up what they
-have already said. Mirror it back in a sentence or two and confirm you understood
-the right thing.
+have already said.
 
 ### Step 1: Work section by section
 
-Work through the seven sections in this order. Make a concrete proposal per
-section and let the user correct it.
+Work through the seven sections in this order. For each, ask only what the idea
+has not answered yet, until the section is backed.
 
 1. **Pitch** - the idea in one crisp sentence: for whom, what, which value.
 2. **Problem / why** - the actual problem as prose. Probe when it stays shallow:
@@ -98,12 +101,9 @@ section and let the user correct it.
 For real choices (e.g. the platform frame), ask with the options laid out, one
 question at a time.
 
-### Step 2: Confirm
-
-Summarize the brief and ask: "Does this fit? Anything missing or too much?"
-Integrate corrections.
-
 ## Finish: write the brief
+
+Write it once every section is backed, without showing it in the chat first.
 
 1. Read the templates from `references/templates.md`.
 2. **New Workbook**: write `workbook.yml` with the product name, the language and
@@ -122,13 +122,13 @@ Integrate corrections.
      A revision that removes or renames a capability or group: say which
      journeys, enablers and personas point at its id, and keep the id when only
      the title changes.
-6. Tell the user the path, and for a new Workbook the address of its viewer,
-   which comes up on its own (see "Starting a Workbook" in the rules).
-7. Name the next step: personas and journeys (`discovery-personas-journeys-workbook`).
+6. Give the list from "The chat asks, the Workbook shows": the brief's viewer
+   link (for a new Workbook the viewer comes up on its own, see "Starting a
+   Workbook"), the blocks you were unsure about, and the next step: personas and
+   journeys (`discovery-personas-journeys-workbook`).
 
 ## Style
 
 - Professional but approachable - no jargon without explanation.
-- Paraphrase to show understanding.
 - Probe when answers stay shallow.
 - Steer gently back to the problem when the user thinks in solutions.

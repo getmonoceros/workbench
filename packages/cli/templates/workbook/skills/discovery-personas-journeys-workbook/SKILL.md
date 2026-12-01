@@ -1,6 +1,6 @@
 ---
 name: discovery-personas-journeys-workbook
-description: Derives the personas and their customer journeys from the brief of a Workbook through a guided dialog, and writes them as persona and journey files in the project's .workbook/, linked to the brief's audience groups and core capabilities. Use when someone wants to work out personas, user types, customer journeys, or the user's path through a product. The journeys are the basis for the domain model, the design and the later stories.
+description: Derives the personas and their customer journeys from the brief of a Workbook through a guided dialog, and writes them as persona and journey files in the project's .workbook/, linked to the brief's audience groups and core capabilities. Use when someone wants to work out personas, user types, customer journeys, or the user's path through a product. The journeys are the basis for the domain model, the design and the later stories. Also use it to work in the comments on personas and journeys.
 ---
 
 # Personas & Journeys (Workbook)
@@ -44,8 +44,10 @@ templates have them.
   persona runs from trigger to outcome. Split as soon as a flow has a trigger and
   an outcome of its own. The number of journeys follows from the number of flows,
   not from a target figure.
-- **Propose, don't interrogate**: phrase personas and journeys as a concrete
-  proposal that the user corrects. The proposal stands in the question.
+- **Ask, then write**: ask what the brief and the dialog do not answer, then
+  write each persona and journey into its file. No draft in the chat
+  (`references/workbook-rules.md`, "The chat asks, the Workbook shows"): the
+  user corrects a single step or pain point in the viewer.
 - **Described items, not a keyword dump**: each expectation, pain point and
   change is a short title plus a sentence or two saying *why* it belongs.
 - **Journey as a story, not a table**: narrated prose in four movements (step 2).
@@ -62,17 +64,18 @@ Find the project (`references/workbook-rules.md`, "Where the Workbook lives").
 No `workbook.yml`: stop, say that the brief comes first, and point to
 `discovery-brief-workbook`.
 
-Read `brief.md` and summarize its **audience** (the `:::group` ids) and **core
-capabilities** (the `:::capability` ids) briefly; confirm with the user. Then
-work out **which flows** the product has, one journey per flow. Announce the
-sequence: personas, journeys, coverage check, feedback into the brief.
+Read `brief.md`: its **audience** (the `:::group` ids) and **core capabilities**
+(the `:::capability` ids). Then ask **which flows** the product has, one journey
+per flow: the flows are what the brief does not say. The sequence is personas,
+journeys, coverage check, feedback into the brief.
 
 **Existing personas or journeys** (`personas/`, `journeys/`): read them and the
-comments on them, and ask whether to revise them or add new ones.
+comments on them. Open comments are worked in first ("Working the comments in"
+in the rules); otherwise ask whether to revise them or add new ones.
 
 ### Step 1: Develop personas
 
-Propose **one persona per audience group** of the brief. The brief separates its
+Write **one persona per audience group** of the brief. The brief separates its
 groups by role, so a group that looks like the same person in practice still gets
 its own persona: that role has requirements of its own. For each:
 
@@ -89,8 +92,9 @@ its own persona: that role has requirements of its own. For each:
   at, so a single expectation stays individually addressable.
 
 Make sure the personas together motivate the core capabilities. Take form and
-level of detail from `references/example-persona.md`. Paraphrase each persona and
-get confirmation; once confirmed, write and commit it ("Finish").
+level of detail from `references/example-persona.md`. Ask what the brief does
+not carry about a group (its situation, what it expects), then write and commit
+the persona ("Finish").
 
 ### Step 2: Work out journeys
 
@@ -104,7 +108,7 @@ One journey per flow. For each you collect:
 - **Capabilities**: the brief's capability ids the journey delivers. They are the
   bridge to planning.
 - **Expectations**: the persona expectations the journey meets, as
-  `<persona>#<id>`, each persona among `personas`. Propose them in the question.
+  `<persona>#<id>`, each persona among `personas`.
 - **Trigger**: the concrete **moment** that starts the journey. Two or three
   sentences: weekday, time, the state of things. The starting situation belongs
   in the progression, not here: written in both places it stands twice.
@@ -126,9 +130,8 @@ One journey per flow. For each you collect:
   This is the one section written from the delivery side.
 - **Acceptance**: one to three `:::criterion` blocks in Given / When / Then, the
   acceptance of the whole persona path and the seed for an end-to-end test. Derive
-  them from the actions and the outcome of the progression and propose them in the
-  question; a condition the story does not carry is an invention. Always written
-  open.
+  them from the actions and the outcome of the progression; a condition the story
+  does not carry is an invention. Always written open.
 
 Every journey carries a **readiness** (`references/workbook-rules.md`, "A journey
 carries a readiness, and so does an enabler"). This skill writes `status: blue`.
@@ -164,8 +167,8 @@ Hard rule, and these are the patterns that came back from real runs:
 - **No rhetoric.** Refuse these openings outright: "What must not happen here
   ...", "This is the most dangerous moment ...", "and therein lies exactly ...".
 
-Paraphrase the journey and get confirmation; once confirmed, write and commit it
-("Finish").
+Ask what the brief and the dialog do not carry about the flow (the trigger
+moment, an action you cannot name), then write and commit the journey ("Finish").
 
 ### Step 3: Check coverage
 
@@ -187,20 +190,19 @@ Writing journeys regularly shows that the brief is wrong: a core capability is
 missing, or one is wrong, or two are the same thing. In one real run this
 happened four times.
 
-So ask explicitly: **what did this change about the brief?** Collect the changes,
-propose them, and work them into `brief.md` in one pass, as its own commit, before
-the domain model, the design or planning build on it. Keep a capability's id when
+So check explicitly: **what did this change about the brief?** Work the changes
+into `brief.md` in one pass, as its own commit, before the domain model, the
+design or planning build on it ("Feed findings back upstream" in the rules:
+removing or merging a capability is asked first). Keep a capability's id when
 only its title changes; when one is removed or merged, update the journeys that
-point at it in the same pass. A brief section a person wrote is proposed, not
+point at it in the same pass. A brief section a person wrote is asked about, not
 rewritten.
-
-Get final confirmation.
 
 ## Finish: write each persona and journey
 
-Write each persona and each journey **as soon as the user confirms it**, one
-commit each, so the viewer shows it while the dialog goes on. Personas come first:
-a journey's `expectations` must resolve against persona files on disk.
+Write each persona and each journey **as soon as it stands**, one commit each, so
+the viewer shows it while the dialog goes on. Personas come first: a journey's
+`expectations` must resolve against persona files on disk.
 
 1. Read the templates from `references/templates.md`.
 2. Write `personas/<slug>.md` or `journeys/J-NNN.md` from its template. Generate a
@@ -235,17 +237,19 @@ a journey's `expectations` must resolve against persona files on disk.
      `{"artifact":"journey","id":"J-002","op":"edit","target":"status"}`.
    - The brief feedback of step 4: subject `brief: <what changed>`, trailers as
      `{"artifact":"doc","id":"brief","op":"add","target":"capability#bulk-export"}`.
-6. When the dialog is through, tell the user the paths and the coverage gaps that
-   remain.
+6. When the dialog is through, give the list from "The chat asks, the Workbook
+   shows": a viewer link per persona and journey, the places you were unsure
+   about, and the coverage gaps that remain.
 7. Name the next step. Two artifacts follow, both derived from the journeys and
    independent of each other: the domain model (`discovery-domain-model-workbook`)
    and, where the product has a user interface, the design
    (`discovery-design-workbook`). Name both and let the user pick the order. The
    design is the one that gets skipped, because nothing depends on it until
-   planning asks for a screen. Planning creates stories only for `green` journeys.
+   planning asks for a screen. Planning creates stories only for `green` journeys,
+   and a journey turns green when the user agrees it, after reading it in the
+   viewer.
 
 ## Style
 
-- Propose, don't interrogate; one topic at a time.
-- Paraphrase to show understanding.
+- Ask rather than guess; one topic at a time.
 - Keep personas realistic, journeys concrete and narrated.
