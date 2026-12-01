@@ -71,8 +71,12 @@ the skill says once that the viewer cannot write or show a history until git is
 set up.
 
 The first content commit (the brief and `workbook.yml`) is the brief skill's. A
-viewer for a new Workbook starts with the next `monoceros apply` of the workbench;
-say so when the Workbook was just created.
+new Workbook gets its viewer on its own within a few seconds, without an `apply`,
+at `http://<workbench>-workbook-<project>.localhost` (`/` in a nested project
+path becomes `-`; the port is the one the addresses in `AGENTS.md` use).
+`<workbench>` is the directory under `/workspaces/`. Give the user that address
+when the Workbook was just created. If it does not answer, `monoceros status
+<workbench>` on the host catches up.
 
 ## The files
 

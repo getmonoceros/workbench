@@ -122,8 +122,8 @@ Integrate corrections.
      A revision that removes or renames a capability or group: say which
      journeys, enablers and personas point at its id, and keep the id when only
      the title changes.
-6. Tell the user the path, and for a new Workbook that its viewer starts with the
-   next `monoceros apply` of the workbench.
+6. Tell the user the path, and for a new Workbook the address of its viewer,
+   which comes up on its own (see "Starting a Workbook" in the rules).
 7. Name the next step: personas and journeys (`discovery-personas-journeys-workbook`).
 
 ## Style
