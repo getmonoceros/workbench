@@ -194,6 +194,7 @@ git -C projects/<project>/.workbook commit -F - <<'EOF'
 J-003: add the journey
 
 Workbook-Change: {"artifact":"journey","id":"J-003","op":"add","target":"body"}
+Workbook-Agent: Claude Code
 EOF
 ```
 
@@ -215,6 +216,11 @@ EOF
     (`pain#pain-relayout`, `step#a3f91c2`, `criterion#crit-add`). A roadmap
     entry is `item#<id>` (`item#J-004`).
   - No values and no titles in the trailer: the files hold them.
+- **One `Workbook-Agent:` trailer on every commit you make**, with the name of the
+  coding agent you are (`Claude Code`, `OpenCode`, `GitHub Copilot`). You commit
+  under the user's git identity, so without it the viewer tells the user "you
+  changed J-003" for a change they never made; with it, it says "your agent
+  changed J-003". It goes with the `Workbook-Change:` trailers at the end.
 - A new file gets one trailer with `"op":"add","target":"body"`. A changed file
   gets one per block you added, edited, removed or moved, and none for a block you
   did not touch.

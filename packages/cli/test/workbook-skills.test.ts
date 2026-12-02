@@ -311,6 +311,19 @@ describe('the skill texts', () => {
     });
   });
 
+  it('signs every commit as the agent, so the viewer does not say "you"', async () => {
+    // The agent commits under the user's git identity; without the trailer the
+    // viewer told the user they had placed journeys a skill placed.
+    const rules = await readFile(
+      path.join(TEMPLATES, 'shared', 'references', 'workbook-rules.md'),
+      'utf8',
+    );
+    expect(rules).toContain(
+      '**One `Workbook-Agent:` trailer on every commit you make**',
+    );
+    expect(rules).toMatch(/^Workbook-Agent: Claude Code$/m);
+  });
+
   describe('the roadmap orders the work', () => {
     // One order for journeys and enablers (#163): a skill places what it
     // creates with a reason or asks, and never moves what someone placed.
