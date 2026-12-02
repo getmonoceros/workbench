@@ -311,6 +311,55 @@ describe('the skill texts', () => {
     });
   });
 
+  describe('the roadmap orders the work', () => {
+    // One order for journeys and enablers (#163): a skill places what it
+    // creates with a reason or asks, and never moves what someone placed.
+    const read = (...p: string[]) =>
+      readFile(path.join(TEMPLATES, ...p), 'utf8').then((t) =>
+        t.replace(/\s+/g, ' '),
+      );
+    const skill = (name: string) => read('skills', name, 'SKILL.md');
+
+    it('the rules give the file, the placing and the commit', async () => {
+      const rules = await read('shared', 'references', 'workbook-rules.md');
+      expect(rules).toContain('### The roadmap orders the work');
+      expect(rules).toContain('`now`, `next` and `later`');
+      expect(rules).toContain('**not scheduled**');
+      expect(rules).toContain('"Decide later"');
+      expect(rules).toContain(
+        '**An existing entry is never moved without asking.**',
+      );
+      expect(rules).toContain(
+        '{"artifact":"doc","id":"roadmap","op":"add","target":"item#J-004"}',
+      );
+      expect(rules).toMatch(/no id stands in it twice/);
+    });
+
+    it('a new journey gets a stated place or a question', async () => {
+      const md = await skill('discovery-personas-journeys-workbook');
+      expect(md).toContain('**place in the roadmap**');
+      expect(md).toContain('"Decide later"');
+      expect(md).toContain('never a move');
+      expect(md).toContain('"target":"item#J-003"');
+    });
+
+    it('planning puts a new enabler before the journey that needs it', async () => {
+      const md = await skill('planning-stories-tasks-workbook');
+      expect(md).toContain('**right before the first journey that needs it**');
+      expect(md).toContain('**No roadmap yet**: write it');
+      expect(md).toContain(
+        'place only what this run created (the new enablers, see step 2) and leave every other entry where it is',
+      );
+      expect(md).not.toContain('stores no rank');
+    });
+
+    it('the build takes its next story in roadmap order', async () => {
+      const md = await skill('handoff-project-files-workbook');
+      expect(md).toContain('in roadmap order');
+      expect(md).toContain('the flow never changes it');
+    });
+  });
+
   it('points every ref upstream: no stored reverse lists', async () => {
     // A journey's stories, a persona's journeys, an enabler's tasks are
     // derived by the viewer, never written into a template's frontmatter.

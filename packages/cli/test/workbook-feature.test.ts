@@ -305,6 +305,9 @@ describe('briefing', () => {
     expect(generateConventionsMd({ containerName: 'acme', workbooks })).toMatch(
       /Workbook-Change:/,
     );
+    expect(generateConventionsMd({ containerName: 'acme', workbooks })).toMatch(
+      /Build in roadmap order/,
+    );
     expect(generateConventionsMd({ containerName: 'acme' })).not.toMatch(
       /Workbook/,
     );

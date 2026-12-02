@@ -230,7 +230,11 @@ It goes in the same file as the flow: public where the Workbook is public,
 private where it is not.
 
 1. Take the story the user names, or propose the next one in **Ready** by id and
-   title. Read it in `.workbook/stories/`, then what it points at: its parent
+   title, in roadmap order: the first journey or enabler in
+   `.workbook/roadmap.yml` (`now`, then `next`, then `later`, then the ones it
+   does not list) that has a story or task in Ready, and within it the lowest
+   id. Building follows the roadmap;
+   the flow never changes it. Read it in `.workbook/stories/`, then what it points at: its parent
    journey, its personas, its subject area in `domain-model.yml`, its screen in
    `design.md` when `design` is set, and its acceptance criteria. A task runs the
    same way, with its parent enabler and the technical-brief decisions that

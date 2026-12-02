@@ -142,7 +142,8 @@ and if it has to be overturned, say so and name the ADR by number.
 {The eleven steps, or the user's version of them - **only if the Workbook is
 public**. Here they name the Workbook: `.workbook/` in this project, a worktree
 of the branch `workbook`, the board's statuses from `.workbook/workbook.yml`,
-the story files in `.workbook/stories/`, the one-field commits with
+the story files in `.workbook/stories/`, the build order from
+`.workbook/roadmap.yml`, the one-field commits with
 `git -C .workbook` and their `Workbook-Change:` trailers, and that the
 `workbook` branch is never pushed by hand. Where the Workbook is internal, this
 heading is absent from the public file and the flow lives in the private one.}
@@ -186,6 +187,8 @@ viewer and you share the files: commit every edit there at once with
 - Design: `.workbook/design.md`
 - Stories: `.workbook/stories/` (viewer: `/stories/S-NNN`)
 - Enablers and their tasks: `.workbook/enablers/`, `.workbook/tasks/`
+- Roadmap, the build order of journeys and enablers: `.workbook/roadmap.yml`
+  (viewer: `/roadmap`)
 
 ## Board
 

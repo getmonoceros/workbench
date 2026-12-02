@@ -130,8 +130,8 @@ Find the project (`references/workbook-rules.md`, "Where the Workbook lives").
 No `workbook.yml`: stop. The brief comes first, with `discovery-brief-workbook`.
 
 Read `workbook.yml` (the language and the `board`), `brief.md`, `personas/`,
-`journeys/`, `domain-model.yml`, `technical-brief.md`, `design.md`, and the
-existing `enablers/`, `stories/` and `tasks/`. Planning needs both branches of
+`journeys/`, `domain-model.yml`, `technical-brief.md`, `design.md`,
+`roadmap.yml`, and the existing `enablers/`, `stories/` and `tasks/`. Planning needs both branches of
 the chain. A missing domain model, technical brief or design: name it with its
 skill (`discovery-domain-model-workbook`, `discovery-tech-frame-workbook`,
 `discovery-design-workbook`) and go on only on the user's word.
@@ -185,7 +185,11 @@ open point that is a real **question** blocking how stories get cut is an
 
 Write each enabler with its kind, its reason and its scope, one commit each, and
 name the bullet of the test that holds in the list at the end. A new enabler is
-written `blue`. Its tasks follow once the user says it is agreed (`green`), in
+written `blue`. It goes into the roadmap **right before the first journey that
+needs it**, in that journey's stage (`references/workbook-rules.md`, "The
+roadmap orders the work"); that the journey needs it is the stated reason. When
+no journey on the roadmap needs it yet, ask where it goes, with "Decide later"
+among the options. Its tasks follow once the user says it is agreed (`green`), in
 this run or a later one. An exploration's tasks end in
 the decision recorded in the technical brief: the `:::open` becomes a
 `:::decision` with the same id ("Anchors" in the rules).
@@ -248,13 +252,23 @@ at the end.
 
 ### Step 5: Order
 
-Order stories and tasks by value and dependency. The order runs across the whole
-backlog, not journey by journey: journeys interleave when one journey's function
-is worthless without another's (a link nobody can open is not a delivered
-function). A hard date among a journey's risks weighs in the order too. An
-enabler a story depends on comes before it. The Workbook stores no rank: give
-the new files their ids in that order, and name the order in the list at the
-end.
+The order of the work is the roadmap (`roadmap.yml`, "The roadmap orders the
+work" in the rules): journeys and enablers, stage by stage. Stories and tasks
+follow their parent's place; within one parent, give the new files their ids in
+the order they are built.
+
+**No roadmap yet**: write it, as the first order of the whole backlog. Order the
+journeys and enablers by value and dependency: journeys interleave when one
+journey's function is worthless without another's (a link nobody can open is
+not a delivered function), a hard date among a journey's risks weighs in, and
+an enabler comes before the first journey that needs it. Nothing is placed yet,
+so nothing is moved: write each place as its own commit, and name the order and
+its reasons in the list at the end.
+
+**A roadmap exists**: place only what this run created (the new enablers, see
+step 2) and leave every other entry where it is. Where value or dependency
+argues for another order, or a journey is still not scheduled, ask, one entry
+at a time, and move or place it only on a yes.
 
 ## Finish: write the work items
 
@@ -288,10 +302,15 @@ end.
      story moved to another journey.
    - A readiness the user set: subject `J-003: status yellow -> green`, trailer
      `{"artifact":"journey","id":"J-003","op":"edit","target":"status"}`.
+   - A place in the roadmap, one commit each: subject
+     `roadmap: E-003 -> now before J-002`, trailer
+     `{"artifact":"doc","id":"roadmap","op":"add","target":"item#E-003"}`; a
+     move the user agreed to is `"op":"move"`.
    - A comment's `status` only as the rules say ("Comments are the work order").
 5. Give the list from "The chat asks, the Workbook shows": a viewer link per
-   work item, in the order, the cuts you were unsure about, and any work item
-   left over.
+   work item, in roadmap order, the cuts you were unsure about, and any work
+   item left over. Each place you wrote in the roadmap gets its reason, with the
+   link `/roadmap`.
 6. Name the next step: the project files (`handoff-project-files-workbook`).
    Where a journey or enabler is still yellow, say that its stories or tasks
    follow with this skill once it is agreed.

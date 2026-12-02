@@ -106,7 +106,10 @@ export function generateConventionsMd(
       '  one commit per change, with a `Workbook-Change:` trailer per changed',
       '  block (`git -C projects/<project>/.workbook commit`). The viewer leaves',
       '  your uncommitted edit alone, but an incoming change to the same file',
-      '  waits until you commit. The viewers are',
+      '  waits until you commit. Build in roadmap order: the next story or task',
+      '  comes from the first journey or enabler in `roadmap.yml` that has one',
+      '  ready (`now`, then `next`, then `later`), and you never reorder the',
+      "  roadmap without the user's word. The viewers are",
       '  Monoceros-managed processes: do not start, stop or reconfigure them,',
       `  \`monoceros apply ${name}\` on the host does that.`,
     );

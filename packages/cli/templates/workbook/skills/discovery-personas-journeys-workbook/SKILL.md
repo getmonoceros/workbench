@@ -69,8 +69,8 @@ Read `brief.md`: its **audience** (the `:::group` ids) and **core capabilities**
 per flow: the flows are what the brief does not say. The sequence is personas,
 journeys, coverage check, feedback into the brief.
 
-**Existing personas or journeys** (`personas/`, `journeys/`): read them and the
-comments on them. Open comments are worked in first ("Working the comments in"
+**Existing personas or journeys** (`personas/`, `journeys/`): read them, the
+comments on them and `roadmap.yml`, where each journey has its place. Open comments are worked in first ("Working the comments in"
 in the rules); otherwise ask whether to revise them or add new ones.
 
 ### Step 1: Develop personas
@@ -137,6 +137,15 @@ Every journey carries a **readiness** (`references/workbook-rules.md`, "A journe
 carries a readiness, and so does an enabler"). This skill writes `status: blue`.
 Set `yellow` or `green` only on the user's explicit word, and when you revise a
 `green` journey in substance, say so and ask whether it goes back to `yellow`.
+
+Every new journey also gets a **place in the roadmap**
+(`references/workbook-rules.md`, "The roadmap orders the work"). Where the
+dialog or the brief backs a place - a hard date, a flow that is worthless
+before another one, the user saying what comes first - write it there and name
+the reason at the end. Otherwise ask, as a choice: now, next, later, or "Decide
+later", which leaves the journey not scheduled. A journey already on the
+roadmap keeps its place: an order you would rather see is a question, never a
+move.
 
 #### The progression: four movements
 
@@ -235,11 +244,16 @@ the viewer shows it while the dialog goes on. Personas come first: a journey's
      the diff.
    - A readiness the user set: subject `J-002: status blue -> green`, trailer
      `{"artifact":"journey","id":"J-002","op":"edit","target":"status"}`.
+   - A journey's place in the roadmap, as a commit of its own after the
+     journey's: subject `roadmap: J-003 -> next before J-002`, trailer
+     `{"artifact":"doc","id":"roadmap","op":"add","target":"item#J-003"}`.
    - The brief feedback of step 4: subject `brief: <what changed>`, trailers as
      `{"artifact":"doc","id":"brief","op":"add","target":"capability#bulk-export"}`.
 6. When the dialog is through, give the list from "The chat asks, the Workbook
    shows": a viewer link per persona and journey, the places you were unsure
-   about, and the coverage gaps that remain.
+   about, and the coverage gaps that remain. Each journey you placed in the
+   roadmap gets its stage and the reason for it, with the link `/roadmap`; a
+   journey left for later says that it is not scheduled yet.
 7. Name the next step. Two artifacts follow, both derived from the journeys and
    independent of each other: the domain model (`discovery-domain-model-workbook`)
    and, where the product has a user interface, the design
