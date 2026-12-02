@@ -453,13 +453,17 @@ Progress`, trailer `{"artifact":"story","id":"S-012","op":"edit","target":"statu
 
 ### A journey carries a readiness, and so does an enabler
 
-A journey's `status` (and an enabler's) is its readiness, one of three values:
+A journey's `status` (and an enabler's) is its readiness, one of three values.
+In the dialog, call them by the names the viewer shows, in the Workbook's
+language, never by the colour and never with a word from the board ("in
+progress", "ready", "done"): readiness says how far the journey is worked out,
+not whether it is being built.
 
-| Value    | Means                                                                            | Planning creates                                                             |
-| -------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `blue`   | Written, nobody has looked at it yet. Every journey starts here.                 | nothing                                                                      |
-| `yellow` | A human put it up for agreement: the goal and the scope stand, details are open. | nothing yet: the journey itself stands for its work, as the epic did in Jira |
-| `green`  | Agreed.                                                                          | its stories                                                                  |
+| Value    | Viewer name (en / de)            | Means                                                                            | Planning creates                                                             |
+| -------- | -------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `blue`   | Draft / Entwurf                  | Written, nobody has looked at it yet. Every journey starts here.                 | nothing                                                                      |
+| `yellow` | Scope defined / Umfang definiert | A human put it up for agreement: the goal and the scope stand, details are open. | nothing yet: the journey itself stands for its work, as the epic did in Jira |
+| `green`  | Agreed / Abgestimmt              | Agreed.                                                                          | its stories                                                                  |
 
 - **A skill writes `blue`** when it creates a journey or an enabler. It sets
   `yellow` or `green` only on the user's explicit word in the dialog ("J-003 is

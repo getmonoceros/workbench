@@ -346,6 +346,20 @@ describe('the skill texts', () => {
     expect(skill).toContain('No line inside a step starts with `:::`');
   });
 
+  it('names readiness as the viewer does, never with a board word', async () => {
+    const rules = await readFile(
+      path.join(TEMPLATES, 'shared', 'references', 'workbook-rules.md'),
+      'utf8',
+    );
+    for (const name of [
+      'Draft / Entwurf',
+      'Scope defined / Umfang definiert',
+      'Agreed / Abgestimmt',
+    ])
+      expect(rules).toContain(name);
+    expect(rules).toContain('never with a word from the board');
+  });
+
   describe('the roadmap orders the work', () => {
     // One order for journeys and enablers (#163): a skill places what it
     // creates with a reason or asks, and never moves what someone placed.
