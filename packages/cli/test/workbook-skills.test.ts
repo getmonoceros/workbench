@@ -324,6 +324,28 @@ describe('the skill texts', () => {
     expect(rules).toMatch(/^Workbook-Agent: Claude Code$/m);
   });
 
+  it('tells the journey skill which markdown a step may carry', async () => {
+    const skill = await readFile(
+      path.join(
+        TEMPLATES,
+        'skills',
+        'discovery-personas-journeys-workbook',
+        'SKILL.md',
+      ),
+      'utf8',
+    );
+    expect(skill).toContain('#### Formatting inside a step');
+    for (const mark of [
+      '`**bold**`',
+      '`<u>underline</u>`',
+      '`~~strike~~`',
+      '`- ` and `1. ` lists',
+      '`> `',
+    ])
+      expect(skill).toContain(mark);
+    expect(skill).toContain('No line inside a step starts with `:::`');
+  });
+
   describe('the roadmap orders the work', () => {
     // One order for journeys and enablers (#163): a skill places what it
     // creates with a reason or asks, and never moves what someone placed.

@@ -313,7 +313,8 @@ nothing. Check the files you wrote before you commit:
   template marks as required. A title or value with `: ` in it is quoted.
 - Every directive opens with `:::name[Label]{#id}` (a step: `:::step{#hex}`) and
   closes with `:::` alone on a line. `grep -nE '^:::[a-z]+\{#[^}]*\}\[' <file>`
-  prints nothing (that is the wrong order).
+  prints nothing (that is the wrong order). Inside a block no line starts with
+  `:::`, not even in a list or a code block of a journey step: it closes the block.
 - Every ref in the table above resolves to an id that exists now, in the files on
   disk: read the brief's capability and group ids, the personas' expectation ids,
   the technical brief's decision and open ids, the domain model's subject areas
