@@ -96,6 +96,7 @@ owner: {handle}
 design: design
 source: {the design's link, as in design.md}
 version: "{the version the tool reports for what you read}"
+components: [{artboards or frames that show the components, overview first}]
 colors:
   - { role: {token role}, value: "{value as generated}", note: {what the generation says it is for} }
 typography:
@@ -121,4 +122,6 @@ Rules:
 - No `id` and no `title`: the filename is the id. `design: design` is the only
   link back, entity to entity.
 - Components, shadows and non-colour states stay in the tool; this file
-  carries the four groups above and nothing else.
+  carries the four groups above and nothing else. `components` only points to
+  where the tool shows them: artboards by file name without `.dc.html`, frames
+  by node id. Left out when the tool has no such artboard or frame.

@@ -434,6 +434,10 @@ describe('the skill texts', () => {
       'utf8',
     );
     expect(templates).toContain('source: {the design');
+    expect(templates).toContain(
+      'components: [{artboards or frames that show the components',
+    );
+    expect(design).toContain('`components` names where they are');
     expect(templates).toContain('frames="{artboards or frames, once linked}"');
     const handoff = (
       await readFile(

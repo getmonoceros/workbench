@@ -178,9 +178,11 @@ there is no second copy to drift. Only what the tool actually holds goes in.
    verbatim, the role or step name from the token's own name (`--color-accent` →
    `accent`), and a `note` only where the tool says what the token is for. A group
    the tool does not have stays out. Components, shadows and states that are not
-   colors stay in the tool. Set `source` to the link as stored in step 1 and
-   `version` to the version the tool reports for what you read, when it reports
-   one. No coupling to the palette: do not rename tokens to match the palette
+   colors stay in the tool; `components` names where they are: the artboards
+   (Claude Design, file name without `.dc.html`) or frames (Figma, node id) that
+   show the components, the overview first (`components: [Komponenten, TaskList,
+   Sidebar]`). Set `source` to the link as stored in step 1 and `version` to the
+   version the tool reports for what you read, when it reports one. No coupling to the palette: do not rename tokens to match the palette
    words, and do not change the palette to match the tokens. Read the comments on
    `design-system` first.
 5. Integrity check, then commit, one commit each:
