@@ -431,6 +431,27 @@ After every change to a narrative, check its derived sections against it: does
 each point still describe something that happens in **this** story, and does it
 not already stand in another journey?
 
+### A linked design is checked at the start
+
+The design lives in its tool (Claude Design, Figma) and changes there, in a
+session of its own that the Workbook never hears from. So every skill, whatever
+it works on, checks it once at the start of its run as soon as `design.md`
+carries a link in `prototype` (`https://…`, not a `prototypes/` folder):
+
+1. Read the design's current version through the tool for its source: the
+   Artifact tool for a Claude Design artifact (a file listing reports it), the
+   workbench's `figma` MCP server for Figma. Compare it with `version` in
+   `design-system.yml`. Where the tool reports no version, compare the artboards
+   or frames it lists with the `frames` of the screens in `design.md`.
+2. The same: say nothing, go on.
+3. Different: ask the user once, before your own work, whether the design brief
+   and the design system should take in the new state. On a yes, the update runs
+   first: `discovery-design-workbook`, "After a change in the tool" (start that
+   skill for it when you are another one), then your own task. On a no, go on
+   and do not ask again in this run.
+4. The tool does not open (no sign-in, no connector): say so in one sentence,
+   with the link, and go on. The check never blocks the skill's own work.
+
 ### Where each artifact sits
 
 The whole chain, so any skill can say what comes next instead of leaving the user

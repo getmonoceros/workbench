@@ -385,6 +385,23 @@ describe('the skill texts', () => {
     expect(design).not.toContain('references/generation-prompt.md');
   });
 
+  it('has every skill check a linked design once at the start', async () => {
+    // The design changes in its own tool, in a session the Workbook never
+    // hears from; every skill asks whether to take in a newer state.
+    const rules = (
+      await readFile(
+        path.join(TEMPLATES, 'shared', 'references', 'workbook-rules.md'),
+        'utf8',
+      )
+    ).replace(/\s+/g, ' ');
+    expect(rules).toContain('### A linked design is checked at the start');
+    expect(rules).toContain('Compare it with `version` in `design-system.yml`');
+    expect(rules).toContain(
+      'whether the design brief and the design system should take in the new state',
+    );
+    expect(rules).toContain("The check never blocks the skill's own work.");
+  });
+
   it('links the generated design instead of keeping a prototype', async () => {
     // The prototype was copied into the Workbook, a second copy that drifted
     // from the tool it is iterated in (ADR 0058 already kept it out of the
