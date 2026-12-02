@@ -166,20 +166,10 @@ it before you write.
 
 #### Formatting inside a step
 
-A step is narrated prose first. Where it helps the reader, it may carry the same
-small markdown a comment does in the viewer, and nothing beyond it:
-
-- `**bold**`, `*italic*`, `<u>underline</u>`, `~~strike~~`
-- `` `code` `` for a file name, a value on screen, a command
-- `[text](https://...)` for a link (http(s), mailto, or a path in the viewer)
-- `- ` and `1. ` lists, one item per line; an indented line continues the item
-- `> ` for a quote, such as what a message or a screen says
-- a fenced code block
-
-A blank line starts a new paragraph; a single line break inside a paragraph is
-only a wrap. Headings, tables, images and any other HTML stay plain text in the
-viewer, so leave them out. No line inside a step starts with `:::`: it closes the
-block.
+A step is narrated prose first. Where it helps the reader, it carries the
+markdown every block may carry (`references/workbook-rules.md`, "Formatting"):
+marks, `code`, links, `- ` and `1. ` lists, `> ` quotes. No line inside a step
+starts with `:::`: it closes the block.
 
 Use it sparingly. Bold for the one word that carries the step, a list only where
 the actions really are separate moves in a row:

@@ -1,6 +1,6 @@
 ---
 name: discovery-design-workbook
-description: Derives the design brief for a product from the brief, personas, and journeys through a guided dialog - north star, brand personality, design principles, visual direction, key screens, interaction, and accessibility - and writes it as the design of the project's Workbook. Hands over a generation prompt for the design system and a hi-fi prototype, and takes the generated tokens and prototype into the Workbook once they exist. Use this skill when someone wants to work out the design direction, the design briefing, or the basis for a design system and a prototype. Also use it to work in the comments on the design or the design system.
+description: Derives the design brief for a product from the brief, personas, and journeys through a guided dialog - north star, brand personality, design principles, visual direction, key screens, interaction, and accessibility - and writes it as the design of the project's Workbook. Points to the generation prompt for the design system and a hi-fi prototype, which the viewer's design page offers to copy, and takes the generated tokens and prototype into the Workbook once they exist. Use this skill when someone wants to work out the design direction, the design briefing, or the basis for a design system and a prototype. Also use it to work in the comments on the design or the design system.
 ---
 
 # Design Brief (Workbook)
@@ -127,16 +127,16 @@ rules).
      e.g. `{"artifact":"doc","id":"design","op":"edit","target":"intro"}` for the
      north star, `{"artifact":"doc","id":"design","op":"add","target":"screen#screen-series"}`,
      `{"artifact":"doc","id":"design","op":"edit","target":"palette#palette-core"}`.
-5. **Produce the generation prompt.** Read `references/generation-prompt.md`,
-   replace `{{PRODUCTNAME}}` with `workbook.yml` `product` and `{{DESIGN_BRIEF}}`
-   with the body of `design.md` as readable text: no frontmatter, each directive
-   written as a short heading with its paragraph. Output it as **one code block**
-   so the user can copy it with one click.
-6. Say in one sentence: the user pastes this prompt into Claude Design (or Figma
-   Make), and brings the token file and the prototype back to this skill, now or
-   in a later session, to take them into the Workbook. Then give the list from
-   "The chat asks, the Workbook shows": the link `/design` and the sections you
-   were unsure about.
+5. **The generation prompt is in the viewer, not in the chat.** The design page
+   builds it from `design.md` and has a button to copy it ("Copy the generation
+   prompt"). Do not write the prompt, the design brief or any part of it into the
+   chat, not as a code block either: the user reviews and copies the design in
+   the viewer.
+6. Say in one sentence: the user copies the prompt from `/design` with that
+   button, pastes it into Claude Design (or Figma Make), and brings the token file
+   and the prototype back to this skill, now or in a later session, to take them
+   into the Workbook. Then give the list from "The chat asks, the Workbook shows":
+   the link `/design` and the sections you were unsure about.
 7. Name the next step, by skill name: the generation and its intake (this skill)
    while there is no design system or prototype; the domain model
    (`discovery-domain-model-workbook`) or the technical brief

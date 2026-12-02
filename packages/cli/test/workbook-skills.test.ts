@@ -324,8 +324,27 @@ describe('the skill texts', () => {
     expect(rules).toMatch(/^Workbook-Agent: Claude Code$/m);
   });
 
-  it('tells the journey skill which markdown a step may carry', async () => {
-    const skill = await readFile(
+  it('tells every skill which markdown a block and the prose may carry', async () => {
+    // The viewer renders the same small markdown in every block and the inline
+    // part of it in prose; a skill that did not know wrote plain text, or links
+    // the viewer showed raw.
+    const rules = await readFile(
+      path.join(TEMPLATES, 'shared', 'references', 'workbook-rules.md'),
+      'utf8',
+    );
+    expect(rules).toContain('### Formatting');
+    for (const mark of [
+      '`**bold**`',
+      '`<u>underline</u>`',
+      '`~~strike~~`',
+      '`- ` and `1. ` lists',
+      '`> `',
+      'a fenced code block',
+    ])
+      expect(rules).toContain(mark);
+    expect(rules).toContain('**In prose outside a block**');
+    expect(rules).toContain('No line inside a block starts with `:::`');
+    const journeys = await readFile(
       path.join(
         TEMPLATES,
         'skills',
@@ -334,16 +353,36 @@ describe('the skill texts', () => {
       ),
       'utf8',
     );
-    expect(skill).toContain('#### Formatting inside a step');
-    for (const mark of [
-      '`**bold**`',
-      '`<u>underline</u>`',
-      '`~~strike~~`',
-      '`- ` and `1. ` lists',
-      '`> `',
-    ])
-      expect(skill).toContain(mark);
-    expect(skill).toContain('No line inside a step starts with `:::`');
+    const jProse = journeys.replace(/\s+/g, ' ');
+    expect(journeys).toContain('#### Formatting inside a step');
+    expect(jProse).toContain('`references/workbook-rules.md`, "Formatting"');
+    expect(jProse).toContain('No line inside a step starts with `:::`');
+  });
+
+  it('no skill puts Workbook content into the chat as a code block', async () => {
+    // The design skill printed the whole design brief as its generation prompt;
+    // the viewer's design page now offers that prompt to copy.
+    for (const skill of WORKBOOK_SKILLS.filter(
+      (s) => s !== 'handoff-project-files-workbook',
+    )) {
+      const prose = (
+        await readFile(
+          path.join(TEMPLATES, 'skills', skill, 'SKILL.md'),
+          'utf8',
+        )
+      ).replace(/\s+/g, ' ');
+      expect(prose, skill).not.toMatch(
+        /output (it|the \w+) as \*\*one code block\*\*/i,
+      );
+    }
+    const design = await readFile(
+      path.join(TEMPLATES, 'skills', 'discovery-design-workbook', 'SKILL.md'),
+      'utf8',
+    );
+    expect(design).toContain(
+      '**The generation prompt is in the viewer, not in the chat.**',
+    );
+    expect(design).not.toContain('references/generation-prompt.md');
   });
 
   it('names readiness as the viewer does, never with a board word', async () => {

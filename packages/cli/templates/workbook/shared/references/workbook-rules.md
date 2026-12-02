@@ -122,8 +122,8 @@ Verschiebt sich ein Programmpunkt, rutscht im Textprogramm alles.
   (`:::kind{#id}[Label]`) leaves the label as raw text and the card never forms.
 - The opening line stands alone, the body has at least one line, and the closing
   `:::` stands alone on its line.
-- **No nesting.** A directive body holds prose, a list or inline code, never
-  another `:::` block.
+- **No nesting.** A directive body holds prose and the markdown below
+  ("Formatting"), never another `:::` block.
 - **Only the names of the vocabulary**: `group`, `capability`, `exclusion`,
   `signal`, `frame` (brief); `expectation` (persona); `step`, `pain`, `change`,
   `risk`, `criterion` (journey); `risk`, `criterion` (enabler); `criterion` (story,
@@ -133,6 +133,34 @@ Verschiebt sich ein Programmpunkt, rutscht im Textprogramm alles.
   `:::criterion[Title]{#id}` while open, `:::criterion[Title]{#id done}` when met.
   A new criterion is always written open; ticking it is the development flow's
   business.
+
+### Formatting
+
+Every text you write into a Workbook file is markdown the viewer renders, with
+the same small set a comment carries, and nothing beyond it.
+
+**Inside a block** - every directive body: a capability, a pain point, a
+principle, a screen, a step, a risk, a criterion, a decision, an open point:
+
+- `**bold**`, `*italic*`, `<u>underline</u>`, `~~strike~~`
+- `` `code` `` for a file name, a value on screen, a command
+- `[text](/journeys/J-001)` for a link: a path in the viewer (see "References
+  point upstream only"), or http(s) and mailto
+- `- ` and `1. ` lists, one item per line; an indented line continues the item
+- `> ` for a quote, such as what a message or a screen says
+- a fenced code block
+
+**In prose outside a block** - a section's paragraphs, a lead paragraph or pitch,
+and the prose fields of `domain-model.yml`: the marks, `` `code` `` and links
+only. A list or a quote there stays plain text; it belongs in a block.
+
+A blank line starts a new paragraph; a single line break inside a paragraph is
+only a wrap. Headings inside a block, tables, images and any other HTML stay plain
+text in the viewer, so leave them out. No line inside a block starts with `:::`:
+it closes the block.
+
+Use it sparingly: bold for the one word that carries the sentence, a list only
+where the items really are separate.
 
 ### Anchors
 
