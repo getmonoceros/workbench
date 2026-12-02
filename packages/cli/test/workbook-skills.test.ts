@@ -385,6 +385,19 @@ describe('the skill texts', () => {
     expect(design).not.toContain('references/generation-prompt.md');
   });
 
+  it('sends the user to the prototype as the viewer serves it', async () => {
+    // The skill told the user to open prototypes/<name>/index.html from disk
+    // because the viewer neither served nor linked it.
+    const design = (
+      await readFile(
+        path.join(TEMPLATES, 'skills', 'discovery-design-workbook', 'SKILL.md'),
+        'utf8',
+      )
+    ).replace(/\s+/g, ' ');
+    expect(design).toContain('`/prototypes/<name>/`');
+    expect(design).toContain('do not send the user to the file on disk');
+  });
+
   it('names readiness as the viewer does, never with a board word', async () => {
     const rules = await readFile(
       path.join(TEMPLATES, 'shared', 'references', 'workbook-rules.md'),

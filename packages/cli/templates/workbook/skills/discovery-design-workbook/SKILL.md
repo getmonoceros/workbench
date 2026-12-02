@@ -171,8 +171,10 @@ result, the design brief is all this skill writes.
      regenerated: `design-system: regenerate the tokens`, `"op":"edit"`.
    - `design: add the prototype` with the prototype files and `design.md`,
      trailer `{"artifact":"doc","id":"design","op":"edit","target":"section#<slug of the delivery heading>"}`.
-4. Give the links (`/design-system`, `/design`), and name the next step (Finish,
-   step 7).
+4. Give the links (`/design-system`, `/design`, and the prototype as the viewer
+   serves it, `/prototypes/<name>/`), and name the next step (Finish, step 7).
+   The design page links the prototype by itself once its `index.html` exists;
+   do not send the user to the file on disk.
 
 ## Style
 
