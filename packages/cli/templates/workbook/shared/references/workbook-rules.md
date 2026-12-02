@@ -129,6 +129,8 @@ Verschiebt sich ein Programmpunkt, rutscht im Textprogramm alles.
   `risk`, `criterion` (journey); `risk`, `criterion` (enabler); `criterion` (story,
   task); `trait`, `principle`, `palette`, `screen`, `requirement` (design); `part`,
   `decision`, `constraint`, `convention`, `open` (technical brief).
+- A design screen names the artboards or frames that show it after the id, once
+  the design is linked: `:::screen[Title]{#id frames="Aufgabenliste, Aufgabenliste-Mobil"}`.
 - An acceptance criterion carries its done flag after the id:
   `:::criterion[Title]{#id}` while open, `:::criterion[Title]{#id done}` when met.
   A new criterion is always written open; ticking it is the development flow's

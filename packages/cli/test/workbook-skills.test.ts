@@ -385,17 +385,48 @@ describe('the skill texts', () => {
     expect(design).not.toContain('references/generation-prompt.md');
   });
 
-  it('sends the user to the prototype as the viewer serves it', async () => {
-    // The skill told the user to open prototypes/<name>/index.html from disk
-    // because the viewer neither served nor linked it.
+  it('links the generated design instead of keeping a prototype', async () => {
+    // The prototype was copied into the Workbook, a second copy that drifted
+    // from the tool it is iterated in (ADR 0058 already kept it out of the
+    // repository). The Workbook now holds the link, each screen's artboards
+    // and a copy of the tokens; an exported prototype is the one exception.
     const design = (
       await readFile(
         path.join(TEMPLATES, 'skills', 'discovery-design-workbook', 'SKILL.md'),
         'utf8',
       )
     ).replace(/\s+/g, ' ');
+    expect(design).toContain('### Link the generated design');
+    expect(design).toContain('It keeps no prototype');
+    expect(design).toContain('`?sk=…` is a share key');
+    expect(design).toContain('`frames="Aufgabenliste, Aufgabenliste-Mobil"`');
+    expect(design).toContain('the Artifact tool for a Claude Design artifact');
     expect(design).toContain('`/prototypes/<name>/`');
-    expect(design).toContain('do not send the user to the file on disk');
+    expect(design).toContain('never the file on disk');
+    const templates = await readFile(
+      path.join(
+        TEMPLATES,
+        'skills',
+        'discovery-design-workbook',
+        'references',
+        'templates.md',
+      ),
+      'utf8',
+    );
+    expect(templates).toContain('source: {the design');
+    expect(templates).toContain('frames="{artboards or frames, once linked}"');
+    const handoff = (
+      await readFile(
+        path.join(
+          TEMPLATES,
+          'skills',
+          'handoff-project-files-workbook',
+          'SKILL.md',
+        ),
+        'utf8',
+      )
+    ).replace(/\s+/g, ' ');
+    expect(handoff).toContain('The screen itself is read from the design tool');
   });
 
   it('names readiness as the viewer does, never with a board word', async () => {

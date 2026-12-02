@@ -236,7 +236,12 @@ private where it is not.
    id. Building follows the roadmap;
    the flow never changes it. Read it in `.workbook/stories/`, then what it points at: its parent
    journey, its personas, its subject area in `domain-model.yml`, its screen in
-   `design.md` when `design` is set, and its acceptance criteria. A task runs the
+   `design.md` when `design` is set, and its acceptance criteria. The screen
+   itself is read from the design tool: the link is `prototype` in `design.md`,
+   the artboards or frames are the screen's `frames`, read through the tool for
+   that source (the Artifact tool for Claude Design, the workbench's `figma` MCP
+   server for Figma). A screen that cannot be read stops the work; it is never
+   built from the description. A task runs the
    same way, with its parent enabler and the technical-brief decisions that
    enabler names.
 2. Create a branch from the story: the story id plus a slug from its title.

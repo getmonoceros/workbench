@@ -554,6 +554,26 @@ describe('writeAgentRoles', () => {
       );
     });
 
+    // Claude Design moved into Claude as a Design artifact (claude.ai/artifact/…),
+    // which the host table filed under "anything else". A real artifact holds
+    // one file per artboard; the link's #page-… anchor names none of them.
+    it('reads a Claude Design artifact artboard by artboard', async () => {
+      await write(all);
+      const plan = (await skill('agent-roles-plan')).replace(/\s+/g, ' ');
+      expect(plan).toContain('`claude.ai/artifact/…`');
+      expect(plan).toContain('the Artifact tool (Claude Code only)');
+      expect(plan).toContain('Read `project/canvas.json` first');
+      expect(plan).toContain('never an artboard: go by the file names');
+      expect(plan).toContain('the screen\'s `frames="…"` attribute');
+      const planner = (await claudeAgent('planner')).replace(/\s+/g, ' ');
+      expect(planner).toContain(
+        'the Artifact tool for a Claude Design artifact',
+      );
+      expect(planner).toContain(
+        '`project/tokens.css` and `project/components.css`',
+      );
+    });
+
     it("keeps ADRs a planned step and out of the developer's judgement", async () => {
       await write(all);
       const planner = await claudeAgent('planner');

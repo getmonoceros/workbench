@@ -1,6 +1,6 @@
 ---
 name: discovery-design-workbook
-description: Derives the design brief for a product from the brief, personas, and journeys through a guided dialog - north star, brand personality, design principles, visual direction, key screens, interaction, and accessibility - and writes it as the design of the project's Workbook. Points to the generation prompt for the design system and a hi-fi prototype, which the viewer's design page offers to copy, and takes the generated tokens and prototype into the Workbook once they exist. Use this skill when someone wants to work out the design direction, the design briefing, or the basis for a design system and a prototype. Also use it to work in the comments on the design or the design system.
+description: Derives the design brief for a product from the brief, personas, and journeys through a guided dialog - north star, brand personality, design principles, visual direction, key screens, interaction, and accessibility - and writes it as the design of the project's Workbook. Points to the generation prompt for the design system and a hi-fi prototype, which the viewer's design page offers to copy, and links the generated design (Claude Design or Figma) into the Workbook - the link, the artboards of each key screen, and a copy of the tokens. Use this skill when someone wants to work out the design direction, the design briefing, or the basis for a design system and a prototype. Also use it to work in the comments on the design or the design system.
 ---
 
 # Design Brief (Workbook)
@@ -76,8 +76,8 @@ it. Do not read `technical-brief.md`.
 **`design.md` exists**: read it, the comments on it and `git log` of the file
 (who wrote which section). Open comments are worked in first ("Working the
 comments in" in the rules); otherwise ask what the user wants to change. When the
-user comes back with a generation result, go straight to "Take in the generation
-result".
+user comes back with the link of a generated design, go straight to "Link the
+generated design".
 
 ### Step 1: Work section by section
 
@@ -114,8 +114,8 @@ rules).
 2. Write `design.md` from the template. The last section, "What the generation
    should deliver", records: a design system as **tokens and components** and a
    **hi-fi prototype** of the key screens, **as code**, so the workbench can work
-   on it directly. Leave `prototype` out of the frontmatter until a prototype
-   exists.
+   on it directly. Leave `prototype` out of the frontmatter until the design has
+   a link.
 3. Run the integrity check (`references/workbook-rules.md`). On a revision that
    removes a screen or changes its id, list the stories that name it
    (`grep -l '^design: <id>' stories/*.md`) and say that changing them goes
@@ -133,48 +133,79 @@ rules).
    chat, not as a code block either: the user reviews and copies the design in
    the viewer.
 6. Say in one sentence: the user copies the prompt from `/design` with that
-   button, pastes it into Claude Design (or Figma Make), and brings the token file
-   and the prototype back to this skill, now or in a later session, to take them
-   into the Workbook. Then give the list from "The chat asks, the Workbook shows":
+   button, pastes it into Claude Design (or Figma Make), and brings the link of
+   the result back to this skill, now or in a later session, to link it into the
+   Workbook. Then give the list from "The chat asks, the Workbook shows":
    the link `/design` and the sections you were unsure about.
 7. Name the next step, by skill name: the generation and its intake (this skill)
-   while there is no design system or prototype; the domain model
+   while the design has no link; the domain model
    (`discovery-domain-model-workbook`) or the technical brief
    (`discovery-tech-frame-workbook`) when that branch is not done; planning
    (`planning-stories-tasks-workbook`) once both branches are.
 
-### Take in the generation result
+### Link the generated design
 
-Only what the generation actually produced goes into the Workbook. Without a
-result, the design brief is all this skill writes.
+The design lives in the tool that made it, and stays there: screens and tokens
+change there, never in the Workbook. The Workbook keeps the link, which artboards
+show which key screen, and a copy of the tokens to read. It keeps no prototype:
+whoever builds a story reads its screens from the tool, fresh for every plan, so
+there is no second copy to drift. Only what the tool actually holds goes in.
 
-1. **Tokens → `design-system.yml`** (template in `references/templates.md`).
-   Take every color, font stack, type step, spacing and radius value verbatim from
-   the generated tokens, the role or step name from the token's own name
-   (`--color-accent` → `accent`), and a `note` only where the generation says
-   what the token is for. A group the generation did not produce stays out.
-   Components, shadows and states that are not colors stay in the prototype code.
-   No coupling to the palette: do not rename tokens to match the palette words,
-   and do not change the palette to match the tokens. The palette is the sketch,
-   the token file the finished artwork. After a design change the file is
-   regenerated as a whole, not reconciled by hand; read the comments on
+1. **Take the link**: a Claude Design artifact (`claude.ai/artifact/<id>`) or a
+   Figma file (`figma.com/design/…`, `figma.com/make/…`). Store it without query
+   and fragment: `?sk=…` is a share key that opens the design to anyone who holds
+   it and never goes into a file, and `#page-…` is only a view position. It goes
+   into `design.md` as `prototype:`.
+2. **Read it** through the tool made for its source, never a plain web fetch:
+   the Artifact tool for a Claude Design artifact (Claude Code only), the
+   workbench's `figma` MCP server for Figma (it is there when `AGENTS.md` lists
+   `figma` under "MCP servers"; a `claude.ai Figma` connector from the user's
+   account does not count). If it does not open, stop, name the link and the fix:
+   `/login` with the claude.ai account that can open the artifact; for Figma,
+   `monoceros add-mcp-server <name> figma` plus `monoceros apply <name>` on the
+   host, or signing in to `figma` (`/mcp`).
+3. **Map the screens.** Claude Design: `project/canvas.json` names every artboard
+   by file with its title. Figma: the frames of the file. Give each `:::screen`
+   the artboards or frames that show it as `frames="…"` after its id,
+   comma-separated: Claude Design by file name without `.dc.html`
+   (`frames="Aufgabenliste, Aufgabenliste-Mobil"`), Figma by node id
+   (`frames="12:345, 12:400"`). Building blocks and token boards are not screens.
+   A key screen no artboard shows, or an artboard for a screen the design does not
+   name: say so, and add a screen to the design only on the user's word.
+4. **Tokens → `design-system.yml`** (template in `references/templates.md`), from
+   `project/tokens.css` of a Claude Design artifact or the variables of a Figma
+   file. Take every color, font stack, type step, spacing and radius value
+   verbatim, the role or step name from the token's own name (`--color-accent` →
+   `accent`), and a `note` only where the tool says what the token is for. A group
+   the tool does not have stays out. Components, shadows and states that are not
+   colors stay in the tool. Set `source` to the link as stored in step 1 and
+   `version` to the version the tool reports for what you read, when it reports
+   one. No coupling to the palette: do not rename tokens to match the palette
+   words, and do not change the palette to match the tokens. Read the comments on
    `design-system` first.
-2. **Prototype → `prototypes/<name>/`** with `index.html` as its entry, `<name>` a
-   short slug of the product name. It has to open as
-   `index.html` without a build step; a prototype that needs one (a React
-   project) is not copied - ask for a static export instead. Set
-   `prototype: prototypes/<name>` in `design.md` and name the path in the
-   delivery section.
-3. Integrity check, then commit, one commit each:
-   - `design-system: add the generated tokens`, trailer
+5. Integrity check, then commit, one commit each:
+   - `design: link the generated design`, trailer
+     `{"artifact":"doc","id":"design","op":"edit","target":"prototype"}` plus one
+     `{"artifact":"doc","id":"design","op":"edit","target":"screen#<id>"}` per
+     screen whose `frames` you set or changed.
+   - `design-system: add the tokens`, trailer
      `{"artifact":"doc","id":"design-system","op":"add","target":"body"}`;
-     regenerated: `design-system: regenerate the tokens`, `"op":"edit"`.
-   - `design: add the prototype` with the prototype files and `design.md`,
-     trailer `{"artifact":"doc","id":"design","op":"edit","target":"section#<slug of the delivery heading>"}`.
-4. Give the links (`/design-system`, `/design`, and the prototype as the viewer
-   serves it, `/prototypes/<name>/`), and name the next step (Finish, step 7).
-   The design page links the prototype by itself once its `index.html` exists;
-   do not send the user to the file on disk.
+     taken again: `design-system: take the tokens again`, `"op":"edit"`.
+6. Give the links (`/design`, `/design-system`), and name the next step (Finish,
+   step 7).
+
+**After a change in the tool**, the same steps again: read, compare `version`
+with the one in `design-system.yml` (unchanged: nothing to do), map the screens
+anew, and write `design-system.yml` again as a whole, never reconciled by hand.
+
+**A tool without a reader**, an exported HTML prototype from anywhere else: unpack
+it under `prototypes/<name>/` with `index.html` as its entry, `<name>` a short slug
+of the product name, and set `prototype: prototypes/<name>`. It has to open
+without a build step; one that needs a build (a React project) is not copied, ask
+for a static export instead. The viewer serves it at `/prototypes/<name>/` and
+links it on the design page; give that link, never the file on disk. Commit it as
+`design: add the exported prototype` with the files and `design.md`, trailer
+`{"artifact":"doc","id":"design","op":"edit","target":"prototype"}`.
 
 ## Style
 

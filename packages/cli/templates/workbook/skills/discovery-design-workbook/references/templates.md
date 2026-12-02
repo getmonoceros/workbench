@@ -12,7 +12,7 @@ id: design
 type: design
 title: {"Design" in the output language}
 owner: {handle}
-prototype: prototypes/{name}
+prototype: {link of the generated design, without query and fragment}
 ---
 
 {Design goal (north star): one sentence, which feeling or outcome the design must
@@ -42,7 +42,7 @@ state. Mood, never values.}
 
 ## {Key screens}
 
-:::screen[{Screen 1}]{#{screen-slug}}
+:::screen[{Screen 1}]{#{screen-slug} frames="{artboards or frames, once linked}"}
 {What the screen is for, from which journey, and what it shows.}
 :::
 
@@ -60,8 +60,8 @@ one-tap actions, and from which journey or persona each comes.}
 ## {What the generation should deliver}
 
 {A design system as tokens and components, a hi-fi prototype of the key screens
-named above, as code. Once a prototype exists, its path in inline code:
-`prototypes/{name}`.}
+named above, as code. Once it exists, the tool it lives in (Claude Design,
+Figma).}
 ```
 
 Rules:
@@ -70,8 +70,13 @@ Rules:
 - **Seven sections in this order**, each with its heading in the output language.
   Each section holds prose and at most one kind of directive: the viewer renders a
   section by the first kind it finds in it.
-- **`prototype`** only once `prototypes/{name}/index.html` exists; leave the line
-  out until then.
+- **`prototype`** only once the design has a link: a Claude Design artifact
+  (`https://claude.ai/artifact/<id>`) or a Figma file, never with `?sk=…` or
+  `#…`. An exported prototype without a reader is the one exception:
+  `prototypes/{name}`, once `prototypes/{name}/index.html` exists.
+- **`frames`** on a screen only once the design is linked: the artboards (Claude
+  Design, file name without `.dc.html`) or frames (Figma, node id) that show the
+  screen, comma-separated, desktop before mobile. Leave it out before.
 - **One palette block**, colour words and roles. No hex codes, no font sizes, no
   spacing values: those live in `design-system.yml`, and nothing ties the two
   together.
@@ -83,12 +88,14 @@ Rules:
   file, together with the design principles.
 - **Degree, not absoluteness** in every section.
 
-## `design-system.yml` (only from a generation result)
+## `design-system.yml` (only from a linked design)
 
 ```yaml
 type: design-system
 owner: {handle}
 design: design
+source: {the design's link, as in design.md}
+version: "{the version the tool reports for what you read}"
 colors:
   - { role: {token role}, value: "{value as generated}", note: {what the generation says it is for} }
 typography:
@@ -104,13 +111,14 @@ radius:
 
 Rules:
 
-- **Every value comes from the generated tokens**, verbatim. A group the
-  generation did not produce is left out; nothing is filled in.
+- **Every value comes from the tool's tokens**, verbatim. A group the tool does
+  not have is left out; nothing is filled in. `version` only when the tool
+  reports one.
 - `note` is optional: write it only where the generation names the purpose, in
   the output language. `weight` and `lineHeight` likewise, only when generated.
 - Quote every value with `#`, `:` or a comma in it, and every `size` and spacing
   value.
 - No `id` and no `title`: the filename is the id. `design: design` is the only
   link back, entity to entity.
-- Components, shadows and non-colour states stay in the prototype code; this file
+- Components, shadows and non-colour states stay in the tool; this file
   carries the four groups above and nothing else.

@@ -30,7 +30,11 @@ stands.
 ## 2. Read the design, or stop
 
 If the task links a design - a `## Design` section in a story, a prototype, a
-Claude Design or Figma link - read it now, before the first question. The screens
+Claude Design or Figma link - read it now, before the first question. A Workbook
+story (`.workbook/stories/S-012.md`) links it through its `design` field: that
+names a `:::screen` in `.workbook/design.md`, the design's link is the
+`prototype` field of that file, and the artboards or frames to read are the
+screen's `frames="…"` attribute. The screens
 answer half of what you would otherwise ask, and a plan for a screen nobody
 looked at gets built against an invented one.
 
@@ -44,9 +48,19 @@ never the design itself.
 
 | Source            | Link                                                         | Read it with                                         |
 | ----------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| Claude Design     | `claude.ai/design/…`, `api.anthropic.com/v1/design/…`        | the Claude Design connector (Claude Code only)       |
+| Claude Design     | `claude.ai/artifact/…` (an artifact of type "Design")        | the Artifact tool (Claude Code only)                 |
+| Claude Design, standalone | `claude.ai/design/…`, `api.anthropic.com/v1/design/…` | the Claude Design connector (Claude Code only)       |
 | Figma, Figma Make | `figma.com/design/…`, `figma.com/file/…`, `figma.com/make/…` | the workbench's `figma` MCP server                   |
 | anything else     | any other host                                               | whatever reads it, else an export                    |
+
+**A Claude Design artifact is a folder of files.** Read `project/canvas.json`
+first: its `boards` name every artboard by file (`Aufgabenliste.dc.html`) with
+its title. Then read the artboards the task needs, each as its own file
+(`project/<name>.dc.html`), every artboard they pull in with
+`<dc-import name="…">`, and `project/tokens.css` and `project/components.css`.
+An anchor in the link (`#page-…`) is a view position, never an artboard: go by
+the file names. Standalone Claude Design closes on 14 December 2026; a
+`claude.ai/design/…` link after that date is dead, ask for the artifact link.
 
 **For Figma, only the workbench's own connector counts.** Whether the workbench
 has it is decided by the briefing, not by the tools you see: it is there when
@@ -61,10 +75,13 @@ the prototype, a 401 or 403, `FIRST_PARTY_AUTH_REJECTED`, a Figma link while the
 briefing lists no `figma`, a Claude Design link outside Claude Code: all of them
 mean the same thing. Tell the user which link failed and the fix for its source:
 
-- **Claude Design in Claude Code:** `/design-login` in this session, then run
-  the same `/agent-roles-plan` again. The authorization it grants does not
-  always survive a later `/login`, so this is worth trying even when it worked
-  last time.
+- **A Claude Design artifact in Claude Code:** the session is not signed in
+  with a claude.ai account that can open the artifact. `/login` with that
+  account, then run the same `/agent-roles-plan` again.
+- **Standalone Claude Design in Claude Code:** `/design-login` in this session,
+  then run the same `/agent-roles-plan` again. The authorization it grants does
+  not always survive a later `/login`, so this is worth trying even when it
+  worked last time.
 - **Figma or Figma Make, the briefing lists no `figma`:** the connector is not
   in this workbench, whatever the session shows from the account. It is a host
   step, and a new session afterwards, because the tools are only loaded at

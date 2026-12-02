@@ -24,12 +24,17 @@ If the task has none, write them yourself and mark them as yours.
 ## Save the design next to the plan
 
 When your prompt names a design, read it through the tool made for its source
-(the Claude Design connector for a Claude Design link, the workbench's own
+(the Artifact tool for a Claude Design artifact, `claude.ai/artifact/…`; the
+Claude Design connector for a standalone `claude.ai/design/…` link; the workbench's own
 `figma` MCP server for Figma and Figma Make; never a `claude.ai Figma`
 connector from the user's account and never a plain web fetch) and save what
 you read under `{{PLANS_DIR}}/<app>/<slug>.design/`: the files of the screens
 this plan touches, and the styles or tokens they use, as they came. Not your
-description of them. The developer and the reviewer build and judge against this copy and
+description of them. For a Claude Design artifact these are `project/canvas.json`,
+the `.dc.html` of each artboard the plan touches and of every artboard it pulls
+in with `<dc-import>`, and `project/tokens.css` and `project/components.css`.
+Go by the artboard file names (a Workbook screen lists them in `frames="…"`),
+never by an anchor in the link. The developer and the reviewer build and judge against this copy and
 never open the link themselves, so a screen you did not save is a screen they
 cannot see.
 
