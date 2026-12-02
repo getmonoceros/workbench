@@ -403,6 +403,9 @@ describe('the skill texts', () => {
     expect(design).toContain('the Artifact tool for a Claude Design artifact');
     expect(design).toContain('`/prototypes/<name>/`');
     expect(design).toContain('never the file on disk');
+    expect(design).toContain(
+      'earlier copy left behind leaves in the same commit',
+    );
     const templates = await readFile(
       path.join(
         TEMPLATES,

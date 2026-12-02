@@ -187,7 +187,9 @@ there is no second copy to drift. Only what the tool actually holds goes in.
    - `design: link the generated design`, trailer
      `{"artifact":"doc","id":"design","op":"edit","target":"prototype"}` plus one
      `{"artifact":"doc","id":"design","op":"edit","target":"screen#<id>"}` per
-     screen whose `frames` you set or changed.
+     screen whose `frames` you set or changed. A `prototypes/<name>/` folder an
+     earlier copy left behind leaves in the same commit (`git rm -r`), once the
+     link opens: the tool holds the screens now.
    - `design-system: add the tokens`, trailer
      `{"artifact":"doc","id":"design-system","op":"add","target":"body"}`;
      taken again: `design-system: take the tokens again`, `"op":"edit"`.
