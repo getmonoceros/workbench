@@ -308,6 +308,14 @@ describe('briefing', () => {
     expect(generateConventionsMd({ containerName: 'acme', workbooks })).toMatch(
       /Build in roadmap order/,
     );
+    // A session asked about the order in conversation read no skill and
+    // sorted by id, stories and tasks mixed up: the briefing names `order`.
+    expect(generateConventionsMd({ containerName: 'acme', workbooks })).toMatch(
+      /That order is `order` in `roadmap.yml`/,
+    );
+    expect(generateConventionsMd({ containerName: 'acme', workbooks })).toMatch(
+      /`planning-stories-tasks-workbook` skill/,
+    );
     expect(generateConventionsMd({ containerName: 'acme' })).not.toMatch(
       /Workbook/,
     );
