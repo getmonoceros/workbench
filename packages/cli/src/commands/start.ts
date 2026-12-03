@@ -147,7 +147,11 @@ async function bringContainerUp(
     }
     if (needsProxy) {
       await preflightHostPort(hostPort);
-      await ensureProxy({ hostPort });
+      // Same line as apply when the proxy had to be created.
+      await ensureProxy({
+        hostPort,
+        logger: { info: (m) => consola.info(m), warn: (m) => consola.warn(m) },
+      });
     }
     // Buffer the raw `devcontainer up` banner/JSON (quiet) and drop the
     // "Bringing devcontainer up…" line (no-op logger); on success we print a
