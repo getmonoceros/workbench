@@ -427,8 +427,7 @@ becomes a defect in every file after it.
 ### Derived sections go stale
 
 Sections derived from a narrative - pain points today, what the app changes - are
-written once and stop being true the moment the narrative changes. Observed: after
-one flow moved into a journey of its own, the same two points stood in two
+written once and stop being true the moment the narrative changes. Observed: after steps moved into a journey of their own, the same two points stood in two
 journeys, one of them with no connection to its own story.
 
 After every change to a narrative, check its derived sections against it: does
