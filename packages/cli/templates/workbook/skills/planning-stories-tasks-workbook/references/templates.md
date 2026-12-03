@@ -1,4 +1,4 @@
-# Templates: enabler, story and task
+# Templates: enabler, story, task and bug
 
 Replace every `{...}` hint. Headings, labels and prose are written in the output
 language; the English text below gives the meaning, not the literal words. Field
@@ -192,3 +192,42 @@ Rules:
   first, or the enabler it belongs to when it belongs to no journey.
 - **`status`** is the first value of `board` on creation.
 - **No persona sentence**: a task's lead says what is done and why.
+
+## `bugs/B-NNN.md`
+
+```markdown
+---
+id: B-{NNN}
+type: bug
+title: "B-{NNN}: {What goes wrong}"
+owner: {handle}
+parent: {S-NNN or T-NNN}
+criterion: {the criterion id in the parent}
+status: {the first value of workbook.yml board}
+---
+
+{Lead: what goes wrong, as the person saw it, in one to three sentences. The
+broken criterion of the parent as a link: [S-012](/stories/S-012#criterion-slug).}
+
+## {Steps to reproduce}
+
+- {What the person did, one step per line}
+- {What they saw instead of what the criterion says}
+
+## {Acceptance criteria}
+
+:::criterion[{Criterion}]{#{criterion-slug}}
+**{Given}** {the situation of the steps},
+**{when}** {the person does what the steps say},
+**{then}** {what the parent's criterion promises}.
+:::
+```
+
+Rules:
+
+- **`parent`** is one story or one task whose `status` is the last `board`
+  value. A fault in work that is not done is no bug.
+- **`criterion`** is the id of the `:::criterion` in the parent that the system
+  no longer meets.
+- **`status`** is the first value of `board` on creation.
+- **No persona sentence**: a bug's lead says what goes wrong.

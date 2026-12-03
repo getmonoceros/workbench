@@ -555,6 +555,43 @@ describe('the skill texts', () => {
     });
   });
 
+  describe('bugs', () => {
+    // A bug is the system departing from a criterion of a done story or task;
+    // anything else is a new story, a revision or unfinished work.
+    const read = (...p: string[]) =>
+      readFile(path.join(TEMPLATES, ...p), 'utf8').then((t) =>
+        t.replace(/\s+/g, ' '),
+      );
+
+    it('files a bug only against a done story or task and its criterion', async () => {
+      const md = await read(
+        'skills',
+        'planning-stories-tasks-workbook',
+        'SKILL.md',
+      );
+      expect(md).toContain('## Filing a bug');
+      expect(md).toContain(
+        'Its `status` must be the last `board` value. If it is not done, there is no bug',
+      );
+      expect(md).toContain(
+        '"artifact":"bug","id":"B-001","op":"add","target":"body"',
+      );
+      const tpl = await read(
+        'skills',
+        'planning-stories-tasks-workbook',
+        'references',
+        'templates.md',
+      );
+      expect(tpl).toContain('## `bugs/B-NNN.md`');
+      expect(tpl).toContain('criterion: {the criterion id in the parent}');
+      const rules = await read('shared', 'references', 'workbook-rules.md');
+      expect(rules).toContain(
+        '| bug | `parent` | one story or one task, already done',
+      );
+      expect(rules).toContain('bugs `B-NNN`');
+    });
+  });
+
   it('points every ref upstream: no stored reverse lists', async () => {
     // A journey's stories, a persona's journeys, an enabler's tasks are
     // derived by the viewer, never written into a template's frontmatter.

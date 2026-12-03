@@ -1,7 +1,7 @@
 # Workbook rules: what holds for every skill
 
 These rules hold for every Workbook artifact - brief, persona, journey, domain
-model, design, technical brief, enabler, story, task - and for every revision of
+model, design, technical brief, enabler, story, task, bug - and for every revision of
 one. The first part says where a Workbook lives and how its files are written and
 committed. The second part carries the discovery rules, each paid for by a defect
 in a real run.
@@ -83,16 +83,16 @@ when the Workbook was just created. If it does not answer, `monoceros status
 - **One file per entity, the filename is the id.** `brief.md`, `design.md`,
   `technical-brief.md`, `domain-model.yml`, `design-system.yml`, `roadmap.yml`,
   `personas/<slug>.md`, `journeys/J-001.md`, `enablers/E-001.md`,
-  `stories/S-001.md`, `tasks/T-001.md`, `comments/<ts>-<hex>.md`. Nothing else
+  `stories/S-001.md`, `tasks/T-001.md`, `bugs/B-001.md`, `comments/<ts>-<hex>.md`. Nothing else
   goes into the tree.
-- **Ids.** Journeys `J-NNN`, enablers `E-NNN`, stories `S-NNN`, tasks `T-NNN`,
+- **Ids.** Journeys `J-NNN`, enablers `E-NNN`, stories `S-NNN`, tasks `T-NNN`, bugs `B-NNN`,
   three digits, the next free number per prefix (read the directory first). A
   persona's id is a lower-case slug of its first name (`clara`). An id is never
   reused and never renamed in passing: the id is the link target.
 - **Frontmatter is the index, the body the content.** Every `.md` file opens with
   YAML frontmatter: `id`, `type`, `title`, `owner`, then the type's own fields as
   the template gives them. The YAML singletons carry `type` and `owner` at the
-  top level. The title of a journey, enabler, story and task starts with its id:
+  top level. The title of a journey, enabler, story, task and bug starts with its id:
   `"J-001: Ein Programmheft erstellen"`, quoted because of the colon.
 - **Owner.** Every entity has an `owner`, the handle of the person who
   consolidates its comments. The handle is the first word of
@@ -127,7 +127,7 @@ Verschiebt sich ein Programmpunkt, rutscht im Textprogramm alles.
 - **Only the names of the vocabulary**: `group`, `capability`, `exclusion`,
   `signal`, `frame` (brief); `expectation` (persona); `step`, `pain`, `change`,
   `risk`, `criterion` (journey); `risk`, `criterion` (enabler); `criterion` (story,
-  task); `trait`, `principle`, `palette`, `screen`, `requirement` (design); `part`,
+  task, bug); `trait`, `principle`, `palette`, `screen`, `requirement` (design); `part`,
   `decision`, `constraint`, `convention`, `open` (technical brief).
 - A design screen names the artboards or frames that show it after the id, once
   the design is linked: `:::screen[Title]{#id frames="Aufgabenliste, Aufgabenliste-Mobil"}`.
@@ -201,14 +201,16 @@ less-derived one. The reverse is never stored; the viewer derives it.
 | story   | `subjectArea`  | a subject area name in the domain model               |
 | story   | `design`       | a `:::screen` id in the design (optional)             |
 | task    | `parent`       | one journey or one enabler                            |
+| bug     | `parent`       | one story or one task, already done                   |
+| bug     | `criterion`    | the `:::criterion` id in the parent it breaks         |
 
 So: a persona carries no list of its journeys, a journey none of its stories or tasks,
-an enabler none of its tasks, the brief none of anything. A story moved to another
+an enabler none of its tasks, a story or task none of its bugs, the brief none of anything. A story moved to another
 journey is a one-field edit in the story.
 
 A mention of another entity in prose is a link by the viewer's route, never an
 edge: `[J-001](/journeys/J-001)`, `[E-002](/enablers/E-002)`,
-`[S-012](/stories/S-012)`, `[T-003](/tasks/T-003)`, `[Clara](/personas/clara)`,
+`[S-012](/stories/S-012)`, `[T-003](/tasks/T-003)`, `[B-001](/bugs/B-001)`, `[Clara](/personas/clara)`,
 `[Offline arbeiten](/brief#offline-sync)`, `[Technical Brief](/technical-brief)`.
 
 ## Commit every change
@@ -234,7 +236,7 @@ EOF
   change. Use it only for changes that leave the meaning as it was.
 - **One `Workbook-Change:` trailer per changed block**, each a one-line JSON
   object, after a blank line, at the end of the message:
-  - `artifact`: `journey`, `enabler`, `story`, `task`, `persona`, `comment`, or
+  - `artifact`: `journey`, `enabler`, `story`, `task`, `bug`, `persona`, `comment`, or
     `doc` for the single files, with the doc key as `id`: `brief`,
     `technical-brief`, `design`, `domain`, `design-system`, `roadmap`.
   - `id`: the entity's id; a comment's file stem.
@@ -289,7 +291,7 @@ of it. So the content goes into the Workbook, and the chat carries the questions
 
 1. One line per entity you wrote or changed, with its viewer link: the address
    from "Starting a Workbook" plus the route, `/brief`, `/personas/<id>`,
-   `/journeys/<id>`, `/enablers/<id>`, `/stories/<id>`, `/tasks/<id>`,
+   `/journeys/<id>`, `/enablers/<id>`, `/stories/<id>`, `/tasks/<id>`, `/bugs/<id>`,
    `/domain`, `/design`, `/design-system`, `/technical-brief` or `/roadmap`. A block on a
    page is its id after `#`: `/journeys/J-003#pain-relayout`.
 2. The places where you were unsure, each with its link and one clause on why, so
@@ -349,7 +351,9 @@ nothing. Check the files you wrote before you commit:
   disk: read the brief's capability and group ids, the personas' expectation ids,
   the technical brief's decision and open ids, the domain model's subject areas
   and the design's screen ids before you write a ref to one.
-- A story's or task's `status` is one of `workbook.yml` `board`.
+- A story's, task's or bug's `status` is one of `workbook.yml` `board`.
+- A bug's `parent` is a story or task in the last `board` state, and its
+  `criterion` is a `:::criterion` id in that parent.
 - Every directive id is unique within its file.
 - Every id in `roadmap.yml` is a file in `journeys/` or `enablers/`, and no id
   stands in it twice, across all three stages.
@@ -483,7 +487,7 @@ needs it.
 
 ### Work items are written by one skill only
 
-**Creating a story, enabler or task, or changing what it says, goes through the
+**Creating a story, enabler, task or bug, or changing what it says, goes through the
 planning skill (`planning-stories-tasks-workbook`). Never directly, from any skill
 and from any agent.**
 

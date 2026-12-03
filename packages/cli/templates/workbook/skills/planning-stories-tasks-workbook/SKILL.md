@@ -1,14 +1,14 @@
 ---
 name: planning-stories-tasks-workbook
-description: 'Derives the backlog - stories and tasks for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it. Also use it to work in the comments on stories, enablers and tasks.'
+description: 'Derives the backlog - stories and tasks for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it. Also use it to file a bug against a done story or task, and to work in the comments on stories, enablers, tasks and bugs.'
 ---
 
 # Planning: Stories, Enablers & Tasks (Workbook)
 
 You derive the backlog from the discovery and write it into the **Workbook**. The
 journeys give the direction; the backlog is their translation into work. A story
-hangs directly under its journey, a task under its journey or its enabler: there
-is no epic.
+hangs directly under its journey, a task under its journey or its enabler, a bug
+under the done story or task it breaks: there is no epic.
 
 ## Before you write anything
 
@@ -95,6 +95,15 @@ anything new afterwards, and it never gets a made-up persona. A task hangs under
 the journey that needs the work first; later journeys build on it, and the
 order takes care of that. Only a task that belongs to no journey hangs under an
 enabler.
+
+## What a bug is
+
+**A bug is the running system departing from an acceptance criterion of a story
+or task that is already done** (its `status` is the last `board` value). It
+hangs under exactly that story or task and names the criterion it breaks. Two
+things are no bug: a function nobody has built yet is a new story, and a wish
+that changed is a revision of the story. A fault found while a story is still
+being built is no bug either: the story is not done yet.
 
 ## What an enabler is
 
@@ -284,22 +293,43 @@ step 2) and leave every other entry where it is. Where value or dependency
 argues for another order, or a journey is still not scheduled, ask, one entry
 at a time, and move or place it only on a yes.
 
+## Filing a bug
+
+A bug comes up while the product is used or tested, not in a planning run. When
+someone reports one:
+
+1. Find the story or task whose acceptance criterion the system no longer meets,
+   and the criterion itself. Its `status` must be the last `board` value. If it
+   is not done, there is no bug: say so, and the fault goes into the work on
+   that story or task. If no criterion covers the behaviour, there is no bug
+   either: it is a new story or a revision, and you say which.
+2. Ask what the dialog does not carry: what the person did, what they saw, and
+   what they expected.
+3. Write `bugs/B-NNN.md` from the template: the lead says what goes wrong, the
+   steps say how to reproduce it, and the acceptance criterion says what holds
+   again once it is fixed. Its `parent` is the story or task, its `criterion`
+   the broken criterion's id.
+
+The story or task itself stays as it is: it was done, and its criterion is still
+the right one.
+
 ## Finish: write the work items
 
 1. Read the templates from `references/templates.md`.
 2. Write each file with the next free id per prefix (read the directory first):
-   `enablers/E-NNN.md`, `stories/S-NNN.md`, `tasks/T-NNN.md`.
+   `enablers/E-NNN.md`, `stories/S-NNN.md`, `tasks/T-NNN.md`, `bugs/B-NNN.md`.
 3. Run the integrity check (`references/workbook-rules.md`), and for these files
    in particular:
    - a story's `parent` is a file in `journeys/`, a task's `parent` a file in
-     `journeys/` or `enablers/`;
+     `journeys/` or `enablers/`, a bug's `parent` a done file in `stories/` or
+     `tasks/`, and its `criterion` a `:::criterion` id in that file;
    - every id in `personas` is a file in `personas/`;
    - `subjectArea` is a `subjectAreas[].name` in `domain-model.yml`;
    - `design` is a `:::screen` id in `design.md`;
    - every id in an enabler's `decisions` is a `:::decision` or `:::open` in
      `technical-brief.md`, every id in its `capabilities` a `:::capability` in
      the brief;
-   - every `status` of a story or task is one of `workbook.yml` `board`, every
+   - every `status` of a story, task or bug is one of `workbook.yml` `board`, every
      criterion is written open.
 4. Commit (`references/workbook-rules.md`, "Commit every change"), one commit per
    work item:
@@ -309,6 +339,8 @@ at a time, and move or place it only on a yes.
      `{"artifact":"enabler","id":"E-002","op":"add","target":"body"}`. A task, under
      a green journey or enabler: `T-004: add the task`, trailer
      `{"artifact":"task","id":"T-004","op":"add","target":"body"}`.
+   - A bug: subject `B-001: add the bug`, trailer
+     `{"artifact":"bug","id":"B-001","op":"add","target":"body"}`.
    - A revision: subject `S-013: <what changed>`, one trailer per changed block,
      e.g. `{"artifact":"story","id":"S-013","op":"add","target":"criterion#export-gesperrt"}`,
      `{"artifact":"story","id":"S-013","op":"edit","target":"intro"}` for the
@@ -336,6 +368,7 @@ at a time, and move or place it only on a yes.
 | Enabler | `capabilities` (optional), `decisions` | journeys it matters for, in the lead |
 | Story | `parent`, `personas`, `subjectArea`, `design` | a further journey (business context), technical brief decisions (notes) |
 | Task | `parent` | technical brief decisions, sibling tasks (context) |
+| Bug | `parent`, `criterion` | the story's or task's criterion, in the lead |
 
 The story carries its context **deliberately itself**, so whoever gets only the
 story - an agent like Claude Code, or a human - knows from it for whom and why,
