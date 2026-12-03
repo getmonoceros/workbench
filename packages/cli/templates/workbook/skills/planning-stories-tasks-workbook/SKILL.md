@@ -1,13 +1,14 @@
 ---
 name: planning-stories-tasks-workbook
-description: 'Derives the backlog - stories for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it. Also use it to work in the comments on stories, enablers and tasks.'
+description: 'Derives the backlog - stories and tasks for the journeys, enablers and their tasks for the work no journey owns - from the discovery (brief, journeys, personas, domain model, technical brief, design) through a guided dialog, and writes them as files into the project''s .workbook/. Use this skill when someone wants to turn requirements into a backlog, stories, or tasks, plan a project, or slice work for implementation. Goal: every story promises a function and carries everything needed to deliver it. Also use it to work in the comments on stories, enablers and tasks.'
 ---
 
 # Planning: Stories, Enablers & Tasks (Workbook)
 
 You derive the backlog from the discovery and write it into the **Workbook**. The
 journeys give the direction; the backlog is their translation into work. A story
-hangs directly under its journey, a task under its enabler: there is no epic.
+hangs directly under its journey, a task under its journey or its enabler: there
+is no epic.
 
 ## Before you write anything
 
@@ -45,8 +46,9 @@ written once instead of story by story.
 
 **A story promises a function, and contains everything needed so that the named
 persona can carry it out on the running system afterwards.** Whatever is missing
-for that belongs in the story: schema, endpoint, view, delivery, migration,
-configuration. And nothing belongs in it that only a later story needs.
+for that belongs in the story: schema, endpoint, view, migration,
+configuration. And nothing belongs in it that only a later story needs. How the
+function gets delivered is not the story's subject.
 
 This is the rule the whole skill hangs on. Everything below serves it.
 
@@ -85,35 +87,39 @@ the new version actually appear. "Protect a publication with a password" owns
 the page where the recipient types it in. A later story that repairs a promise
 made earlier is proof that the earlier one was cut too thin.
 
+## What a task is
+
+**A task is work with no direct benefit for a persona**: deployment, a pipeline,
+a data takeover, repository settings. It is no story, because no persona can do
+anything new afterwards, and it never gets a made-up persona. A task hangs under
+the journey that needs the work first; later journeys build on it, and the
+order takes care of that. Only a task that belongs to no journey hangs under an
+enabler.
+
 ## What an enabler is
 
-Not all work is a persona's function. An **enabler** is a journey's sibling: work
-the product needs that delivers no function a persona uses, but makes one
-possible. Its work items are **tasks**, not stories: an enabler has no persona,
-so its work is no user story. Four kinds: `exploration` (answer a question before
+Not all work belongs to a journey. An **enabler** is a journey's sibling: a
+self-contained, larger block of work that belongs to no journey and delivers no
+function a persona uses, but makes one possible. Its work items are **tasks**:
+an enabler has no persona, so its work is no user story. Four kinds: `exploration` (answer a question before
 building; the result is a decision in the technical brief), `architecture` (a
 foundation several functions build on), `infrastructure` (the development and
 operating environment: test harness, build and deployment pipeline),
 `compliance` (a legal or regulatory obligation).
 
-**Technical work that only one journey needs stays in that journey, as its
-stories.** Work becomes an enabler only when at least one of these holds:
+**Technical work stays in a journey, as its stories and tasks.** Work becomes
+an enabler only when both hold:
 
-- several journeys need it, and it has to exist before the first of them can be
-  done;
-- its result is not a persona step: an answered question, a met obligation;
-- it changes something underneath existing journeys without changing any persona
-  path (a re-platforming).
+- it belongs to no journey: its result is not a step on any persona's path (an
+  answered question, a met obligation), or it changes something underneath
+  existing journeys without changing any persona path (a re-platforming);
+- it is a block of several tasks. An enabler with a single task is a task under
+  the journey that needs it.
 
-The test does not bring the foundation story back. "Several journeys will use
-the schema, the shell, the tokens" holds for almost everything and is not a
-reason: those still arrive with the first function that needs them. Keep the set
-of enablers small. If something can be justified by a function, it belongs in
-that function's story instead.
-
-**Work with no product function at all** (CI pipeline, licensing, repository
-settings) is a task under an `infrastructure` enabler (licensing: `compliance`),
-never a story with a made-up persona.
+"Several journeys need it" is no reason for an enabler: the work is a task under
+the first journey that needs it, and the order does the rest. Nor does the test
+bring the foundation story back: the schema, the shell and the tokens still
+arrive with the first function that needs them. Keep the set of enablers small.
 
 ## Output language
 
@@ -152,7 +158,8 @@ arrives with the first function that needs it.
 
 **Existing backlog / second pass**: a journey's stories are the files in
 `stories/` whose `parent` is that journey (`grep -l '^parent: J-001$'
-stories/*.md`), an enabler's tasks the files in `tasks/` whose `parent` is it.
+stories/*.md`), a journey's or an enabler's tasks the files in `tasks/` whose
+`parent` is it.
 Revise and extend those, no duplicates. **A work item left over** - its journey
 or enabler went back to `blue`, or is gone, so its `parent` resolves to nothing
 or to work that is no longer agreed: tell the user, with its id. **Never delete
@@ -164,7 +171,7 @@ it yourself**: whether it goes is the team's call.
 |---|---|---|
 | `blue` | nothing; name it, it has not been put up for agreement | nothing |
 | `yellow` | nothing yet: the journey itself stands for its work, as the epic did | nothing yet: the enabler stands for its work |
-| `green` | its stories | its tasks |
+| `green` | its stories and tasks | its tasks |
 
 A yellow journey is visible on the board as it is; its stories follow once it is
 green, because a story cut from details still being agreed gets rewritten.
@@ -177,14 +184,15 @@ a link in the story's business context, never a second parent.
 
 Walk the technical brief's open points and decisions, the journeys' risks, and
 what the stories of green journeys turned up. For each candidate, apply the
-enabler test above and say which bullet holds. An **actionable open point** (set
-a config, mount a realm, fix a port) is not an enabler: it goes into the story
-whose function needs it, and becomes a task only if no function needs it. An
-open point that is a real **question** blocking how stories get cut is an
-`exploration`, with that `:::open` id in `decisions`.
+enabler test above and say why both bullets hold. An **actionable open point**
+(set a config, mount a realm, fix a port) is not an enabler: it goes into the
+story whose function needs it, and becomes a task under that journey only if no
+function needs it. A real **question** blocking how a journey's stories get cut
+is a task under that journey; several questions that belong together and to no
+journey are an `exploration`, with their `:::open` ids in `decisions`.
 
 Write each enabler with its kind, its reason and its scope, one commit each, and
-name the bullet of the test that holds in the list at the end. A new enabler is
+say why the test holds in the list at the end. A new enabler is
 written `blue`. It goes into the roadmap **right before the first journey that
 needs it**, in that journey's stage (`references/workbook-rules.md`, "The
 roadmap orders the work"); that the journey needs it is the stated reason. When
@@ -196,8 +204,9 @@ the decision recorded in the technical brief: the `:::open` becomes a
 
 ### Step 3: Cut the stories
 
-Per **green** journey, cut as many stories as the journey needs. Cut along the
-function, never along the layer. "Upload endpoint" plus "upload screen" is one
+Per **green** journey, cut as many stories as the journey needs, and the tasks
+for the work in it that brings no persona anything new. Cut along the function,
+never along the layer. "Upload endpoint" plus "upload screen" is one
 story, not two. No list of cuts in the chat (`references/workbook-rules.md`, "The
 chat asks, the Workbook shows"): the stories go into their files, and the user
 comments on a cut in the viewer.
@@ -218,7 +227,7 @@ Each story has these parts (exact layout in
 3. **Business context**: a few sentences on the need behind it (**not** a
    one-sentence reference). A further journey the story touches is a link here.
 4. **Implementation notes**: a plan as a list, everything needed to deliver the
-   promise, across all layers (schema and migration, endpoint, view, delivery,
+   promise, across all layers (schema and migration, endpoint, view,
    integrations, edge cases, test level). One overarching list, **not** a wall of
    prose. The technical brief decisions it builds on as links. A story that
    changes entities of two subject areas is a hint: either it is two functions,
@@ -233,7 +242,12 @@ Each story has these parts (exact layout in
 
 A **task** has the same shape without a persona: a lead (what it does and why),
 its context, implementation notes, and acceptance criteria that say what is true
-once it is done.
+once it is done. Its `parent` is the journey or the enabler it belongs to.
+
+**A journey that ends up with a single story** is a question to ask before you
+write it: is it a journey at all, or a step on the way to another journey's
+goal? Name it to the user; merging journeys is the journeys skill's work
+(`discovery-personas-journeys-workbook`), not this one's.
 
 ### Step 4: Self-check every story
 
@@ -241,7 +255,7 @@ Before you write the stories, answer for each one:
 
 1. What can the persona do afterwards that they could not do before? One
    sentence. No answer means it is not a story: fold it into the story that
-   needs it.
+   needs it, or, when it brings no persona anything, make it a task.
 2. Does any part of it exist only for a later story? Take it out.
 3. Is any part of the promise in the title missing? Pull it in.
 4. Does it depend on a sibling story landing first? Then the cut is horizontal.
@@ -278,7 +292,7 @@ at a time, and move or place it only on a yes.
 3. Run the integrity check (`references/workbook-rules.md`), and for these files
    in particular:
    - a story's `parent` is a file in `journeys/`, a task's `parent` a file in
-     `enablers/`;
+     `journeys/` or `enablers/`;
    - every id in `personas` is a file in `personas/`;
    - `subjectArea` is a `subjectAreas[].name` in `domain-model.yml`;
    - `design` is a `:::screen` id in `design.md`;
@@ -292,8 +306,8 @@ at a time, and move or place it only on a yes.
    - A story: subject `S-012: add the story`, trailer
      `{"artifact":"story","id":"S-012","op":"add","target":"body"}`.
    - An enabler: subject `E-002: add the enabler`, trailer
-     `{"artifact":"enabler","id":"E-002","op":"add","target":"body"}`. Its tasks,
-     once it is green: `T-004: add the task`, trailer
+     `{"artifact":"enabler","id":"E-002","op":"add","target":"body"}`. A task, under
+     a green journey or enabler: `T-004: add the task`, trailer
      `{"artifact":"task","id":"T-004","op":"add","target":"body"}`.
    - A revision: subject `S-013: <what changed>`, one trailer per changed block,
      e.g. `{"artifact":"story","id":"S-013","op":"add","target":"criterion#export-gesperrt"}`,

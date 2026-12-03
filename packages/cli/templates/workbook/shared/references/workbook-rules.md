@@ -200,10 +200,10 @@ less-derived one. The reverse is never stored; the viewer derives it.
 | story   | `personas`     | persona ids                                           |
 | story   | `subjectArea`  | a subject area name in the domain model               |
 | story   | `design`       | a `:::screen` id in the design (optional)             |
-| task    | `parent`       | one enabler                                           |
+| task    | `parent`       | one journey or one enabler                            |
 
-So: a persona carries no list of its journeys, a journey none of its stories, an
-enabler none of its tasks, the brief none of anything. A story moved to another
+So: a persona carries no list of its journeys, a journey none of its stories or tasks,
+an enabler none of its tasks, the brief none of anything. A story moved to another
 journey is a one-field edit in the story.
 
 A mention of another entity in prose is a link by the viewer's route, never an

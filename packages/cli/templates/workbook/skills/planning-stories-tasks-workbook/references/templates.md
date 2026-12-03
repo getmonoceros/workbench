@@ -160,7 +160,7 @@ id: T-{NNN}
 type: task
 title: "T-{NNN}: {What gets done}"
 owner: {handle}
-parent: E-{NNN}
+parent: {J-NNN or E-NNN}
 status: {the first value of workbook.yml board}
 ---
 
@@ -168,8 +168,8 @@ status: {the first value of workbook.yml board}
 
 ## {Context}
 
-{Where it comes from and what it feeds: the enabler's question or foundation, the
-sibling tasks it builds on or hands to, as links. The technical brief decision it
+{Where it comes from and what it feeds: the journey or the enabler it serves,
+the sibling tasks it builds on or hands to, as links. The technical brief decision it
 implements, as a link, when that is its source.}
 
 ## {Implementation notes}
@@ -188,7 +188,7 @@ implements, as a link, when that is its source.}
 
 Rules:
 
-- **`parent`** is one enabler, never a journey. Work that belongs to a journey is
-  a story.
+- **`parent`** is one journey or one enabler: the journey that needs the work
+  first, or the enabler it belongs to when it belongs to no journey.
 - **`status`** is the first value of `board` on creation.
 - **No persona sentence**: a task's lead says what is done and why.

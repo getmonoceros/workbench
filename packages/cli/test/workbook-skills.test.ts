@@ -516,6 +516,45 @@ describe('the skill texts', () => {
     });
   });
 
+  describe('the size of journeys and enablers', () => {
+    // A real run cut one journey per trigger and got one story per journey:
+    // a journey is a persona's goal, and an enabler is a block of tasks.
+    const read = (...p: string[]) =>
+      readFile(path.join(TEMPLATES, ...p), 'utf8').then((t) =>
+        t.replace(/\s+/g, ' '),
+      );
+    const skill = (name: string) => read('skills', name, 'SKILL.md');
+
+    it('cuts one journey per goal, never per trigger', async () => {
+      const md = await skill('discovery-personas-journeys-workbook');
+      expect(md).toContain(
+        '**One journey per goal**: a journey is a cognitive walkthrough',
+      );
+      expect(md).toContain('a trigger of its own is not enough');
+      expect(md).not.toContain('One journey per flow');
+    });
+
+    it('asks about a journey with a single story', async () => {
+      const md = await skill('planning-stories-tasks-workbook');
+      expect(md).toContain('**A journey that ends up with a single story**');
+    });
+
+    it('hangs a task under its journey, and an enabler needs several tasks', async () => {
+      const md = await skill('planning-stories-tasks-workbook');
+      expect(md).toContain(
+        'A task hangs under the journey that needs the work first',
+      );
+      expect(md).toContain(
+        'An enabler with a single task is a task under the journey that needs it.',
+      );
+      expect(md).toContain(
+        '"Several journeys need it" is no reason for an enabler',
+      );
+      const rules = await read('shared', 'references', 'workbook-rules.md');
+      expect(rules).toContain('| task | `parent` | one journey or one enabler');
+    });
+  });
+
   it('points every ref upstream: no stored reverse lists', async () => {
     // A journey's stories, a persona's journeys, an enabler's tasks are
     // derived by the viewer, never written into a template's frontmatter.

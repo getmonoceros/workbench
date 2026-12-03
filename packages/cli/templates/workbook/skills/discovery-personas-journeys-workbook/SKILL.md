@@ -40,10 +40,15 @@ templates have them.
 
 ## Principles
 
-- **One journey per flow**: a journey covers one self-contained flow that a
-  persona runs from trigger to outcome. Split as soon as a flow has a trigger and
-  an outcome of its own. The number of journeys follows from the number of flows,
-  not from a target figure.
+- **One journey per goal**: a journey is a cognitive walkthrough. The persona
+  pursues one goal and walks step by step through the product, from a trigger to
+  an outcome that matters to them, and uses several functions on the way. A new
+  journey starts only with a new goal; a trigger of its own is not enough.
+  Operating the product (logging in, navigating, searching, settings) and its
+  qualities (speed, accessibility, security) are no journeys: operating is a step
+  in the journey where the persona first needs it, a quality goes into the
+  acceptance of the journeys it bears on. The number of journeys follows from
+  the personas' goals, not from a target figure.
 - **Ask, then write**: ask what the brief and the dialog do not answer, then
   write each persona and journey into its file. No draft in the chat
   (`references/workbook-rules.md`, "The chat asks, the Workbook shows"): the
@@ -65,9 +70,9 @@ No `workbook.yml`: stop, say that the brief comes first, and point to
 `discovery-brief-workbook`.
 
 Read `brief.md`: its **audience** (the `:::group` ids) and **core capabilities**
-(the `:::capability` ids). Then ask **which flows** the product has, one journey
-per flow: the flows are what the brief does not say. The sequence is personas,
-journeys, coverage check, feedback into the brief.
+(the `:::capability` ids). Then ask **which goals** the personas pursue with
+the product, one journey per goal: the goals are what the brief does not say.
+The sequence is personas, journeys, coverage check, feedback into the brief.
 
 **Existing personas or journeys** (`personas/`, `journeys/`): read them, the
 comments on them and `roadmap.yml`, where each journey has its place. Open comments are worked in first ("Working the comments in"
@@ -98,7 +103,9 @@ the persona ("Finish").
 
 ### Step 2: Work out journeys
 
-One journey per flow. For each you collect:
+One journey per goal. A journey whose progression uses a single function is a
+question to ask, not a journey to write: is it a step on the way to another
+journey's goal? For each you collect:
 
 - **Id and title**: `J-NNN`, the next free number in `journeys/`. The title is
   `"J-NNN: <action>"` and names the **action** ("Ein Handout löschen"), never the
@@ -240,8 +247,8 @@ the viewer shows it while the dialog goes on. Personas come first: a journey's
    "Anchors") and keep the existing ones when you revise.
 3. After every change to a progression, re-check its derived sections against it:
    does each pain point and each change still describe something that happens in
-   **this** story, and does it not already stand in another journey? Moving a flow
-   into its own journey is exactly where duplicates appear.
+   **this** story, and does it not already stand in another journey? Moving steps
+   from one journey into another is exactly where duplicates appear.
 4. Run the integrity check (`references/workbook-rules.md`): `segments`,
    `personas`, `capabilities` and `expectations` resolve to ids that exist now, and
    every directive id is unique within its file.
