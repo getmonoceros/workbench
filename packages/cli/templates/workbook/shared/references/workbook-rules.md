@@ -269,7 +269,7 @@ they cannot: a reply to a persona pasted into the chat answers all of it or none
 of it. So the content goes into the Workbook, and the chat carries the questions.
 
 - **The chat is for questions only**: what the Workbook and the dialog do not
-  answer and you cannot derive. Which flows the product has, a gap in the
+  answer and you cannot derive. Which goals the personas pursue, a gap in the
   material, a decision between real alternatives. One at a time, as a choice
   where there are options.
 - **Never a draft in the chat.** Do not show a persona, a journey, a section, a
@@ -281,7 +281,7 @@ of it. So the content goes into the Workbook, and the chat carries the questions
   enabler is written `blue`: written, nobody has looked at it yet.
 - **Unsure is not unbacked.** A fact the material does not carry is still a
   question ("Invent nothing"). A judgement you made on backed material - where
-  one flow ends and the next begins, which group an expectation belongs to, a
+  one goal ends and the next begins, which group an expectation belongs to, a
   wording that reads the dialog one way - is written, and named at the end.
 - **What a person wrote is still asked about.** A change to a section a person
   wrote is a question, not an edit ("Sections the human wrote are the
@@ -518,7 +518,7 @@ not whether it is being built.
 | -------- | -------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `blue`   | Draft / Entwurf                  | Written, nobody has looked at it yet. Every journey starts here.                 | nothing                                                                      |
 | `yellow` | Scope defined / Umfang definiert | A human put it up for agreement: the goal and the scope stand, details are open. | nothing yet: the journey itself stands for its work, as the epic did in Jira |
-| `green`  | Agreed / Abgestimmt              | Agreed.                                                                          | its stories                                                                  |
+| `green`  | Agreed / Abgestimmt              | Agreed.                                                                          | its stories and tasks                                                        |
 
 - **A skill writes `blue`** when it creates a journey or an enabler. It sets
   `yellow` or `green` only on the user's explicit word in the dialog ("J-003 is

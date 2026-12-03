@@ -91,8 +91,7 @@ made earlier is proof that the earlier one was cut too thin.
 
 **A task is work with no direct benefit for a persona**: deployment, a pipeline,
 a data takeover, repository settings. It is no story, because no persona can do
-anything new afterwards, and it never gets a made-up persona. A task hangs under
-the journey that needs the work first; later journeys build on it, and the
+anything new afterwards, and it never gets a made-up persona. A task hangs under the first journey in the roadmap that needs the work; later journeys build on it, and the
 order takes care of that. Only a task that belongs to no journey hangs under an
 enabler.
 
@@ -110,10 +109,8 @@ being built is no bug either: the story is not done yet.
 Not all work belongs to a journey. An **enabler** is a journey's sibling: a
 self-contained, larger block of work that belongs to no journey and delivers no
 function a persona uses, but makes one possible. Its work items are **tasks**:
-an enabler has no persona, so its work is no user story. Four kinds: `exploration` (answer a question before
-building; the result is a decision in the technical brief), `architecture` (a
-foundation several functions build on), `infrastructure` (the development and
-operating environment: test harness, build and deployment pipeline),
+an enabler has no persona, so its work is no user story. Four kinds: `exploration` (answer questions that belong together before building; the result is a decision in the technical brief), `architecture` (a
+foundation several functions build on), `infrastructure` (the development and operating environment, where no journey needs it),
 `compliance` (a legal or regulatory obligation).
 
 **Technical work stays in a journey, as its stories and tasks.** Work becomes

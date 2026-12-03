@@ -46,8 +46,7 @@ templates have them.
   journey starts only with a new goal; a trigger of its own is not enough.
   Operating the product (logging in, navigating, searching, settings) and its
   qualities (speed, accessibility, security) are no journeys: operating is a step
-  in the journey where the persona first needs it, a quality goes into the
-  acceptance of the journeys it bears on. The number of journeys follows from
+  in the journey where the persona first needs it, a quality goes into the step where it holds and into the acceptance of the journeys it bears on. The number of journeys follows from
   the personas' goals, not from a target figure.
 - **Ask, then write**: ask what the brief and the dialog do not answer, then
   write each persona and journey into its file. No draft in the chat
@@ -111,7 +110,7 @@ journey's goal? For each you collect:
   `"J-NNN: <action>"` and names the **action** ("Ein Handout löschen"), never the
   story ("Der Abend, an dem es steht"). Nobody ever finds a literary title again.
 - **Summary** (one sentence) - the lead paragraph.
-- **Personas**: the persona or personas who run through this flow.
+- **Personas**: the persona or personas who pursue this goal.
 - **Capabilities**: the brief's capability ids the journey delivers. They are the
   bridge to planning.
 - **Expectations**: the persona expectations the journey meets, as
@@ -147,8 +146,7 @@ Set `yellow` or `green` only on the user's explicit word, and when you revise a
 
 Every new journey also gets a **place in the roadmap**
 (`references/workbook-rules.md`, "The roadmap orders the work"). Where the
-dialog or the brief backs a place - a hard date, a flow that is worthless
-before another one, the user saying what comes first - write it there and name
+dialog or the brief backs a place - a hard date, a journey that is worthless before another one, the user saying what comes first - write it there and name
 the reason at the end. Otherwise ask, as a choice: now, next, later, or "Decide
 later", which leaves the journey not scheduled. A journey already on the
 roadmap keeps its place: an order you would rather see is a question, never a
@@ -204,7 +202,7 @@ Hard rule, and these are the patterns that came back from real runs:
 - **No rhetoric.** Refuse these openings outright: "What must not happen here
   ...", "This is the most dangerous moment ...", "and therein lies exactly ...".
 
-Ask what the brief and the dialog do not carry about the flow (the trigger
+Ask what the brief and the dialog do not carry about the journey (the trigger
 moment, an action you cannot name), then write and commit the journey ("Finish").
 
 ### Step 3: Check coverage

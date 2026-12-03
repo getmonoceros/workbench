@@ -542,7 +542,7 @@ describe('the skill texts', () => {
     it('hangs a task under its journey, and an enabler needs several tasks', async () => {
       const md = await skill('planning-stories-tasks-workbook');
       expect(md).toContain(
-        'A task hangs under the journey that needs the work first',
+        'A task hangs under the first journey in the roadmap that needs the work',
       );
       expect(md).toContain(
         'An enabler with a single task is a task under the journey that needs it.',
