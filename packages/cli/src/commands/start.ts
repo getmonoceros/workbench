@@ -3,6 +3,7 @@ import { consola } from 'consola';
 import { readMachineSettings } from '../config/global.js';
 import { readConfig } from '../config/io.js';
 import { containerConfigPath, containerDir } from '../config/paths.js';
+import { solutionConfigToCreateOptions } from '../config/transform.js';
 import { spawnBridgeDaemon } from '../devcontainer/bridge-daemon.js';
 import {
   collectOutput,
@@ -20,6 +21,7 @@ import { OPEN_TOOLS, runOpen } from '../open/index.js';
 import { attachWorkbenchToProxy, ensureProxy } from '../proxy/index.js';
 import { httpServices } from '../config/http-services.js';
 import { preflightHostPort } from '../proxy/port-check.js';
+import { workspaceIsRouted } from '../proxy/route-sync.js';
 import {
   ctlArgs,
   findRunningContainer,
@@ -98,7 +100,7 @@ async function bringContainerUp(
   {
     const args = { name, open: openTool };
     // Re-establish the Traefik singleton before bringing the
-    // container up when the yml declares ports. The pre-flight
+    // container up when the workbench has any route. The pre-flight
     // host-port check fails hard with an actionable hint if port
     // 80 (or the configured `MONOCEROS_HOST_PORT`) is held by
     // somebody else; ensureProxy itself is idempotent and safe to
@@ -116,12 +118,18 @@ async function bringContainerUp(
     try {
       const parsed = await readConfig(containerConfigPath(args.name));
       runtimeVersion = parsed.config.runtimeVersion;
-      // Ports and exposed services both need the singleton: a workbench whose
-      // reverse proxy answers at `<name>-caddy.localhost` declares no
-      // `routing.ports` at all, and starting it without Traefik would leave
-      // that address dead.
-      hasPorts = (parsed.config.routing?.ports ?? []).length > 0;
-      exposed = httpServices(parsed.config.services).map((s) => s.name);
+      // Every route needs the singleton: a declared port, an exposed service
+      // (a reverse proxy at `<name>-caddy.localhost` declares no
+      // `routing.ports` at all), and a managed process or a project, such as
+      // the Workbook viewer of a workbench without any port. `hasPorts` means
+      // the workspace itself is routed and has to join the proxy network.
+      const services = httpServices(parsed.config.services);
+      exposed = services.map((s) => s.name);
+      hasPorts = await workspaceIsRouted(
+        args.name,
+        solutionConfigToCreateOptions(parsed.config).ports ?? [],
+        services,
+      );
       const hasRoutes = hasPorts || exposed.length > 0;
       if (hasRoutes) {
         needsProxy = true;

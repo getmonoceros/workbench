@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { readMachineSettings } from '../config/global.js';
-import { httpServices } from '../config/http-services.js';
+import { httpServices, type HttpService } from '../config/http-services.js';
 import { readConfig } from '../config/io.js';
 import {
   LAUNCH_DIRNAME,
@@ -224,6 +224,28 @@ export async function syncRoutes(
     }
   }
   return { workbooks, started, removed, routed };
+}
+
+/**
+ * Whether the workspace container itself has a route on the proxy: a declared
+ * port, a managed process (a Workbook viewer, ADR 0069) or a project with a
+ * launch config. `start` brings the proxy up and joins the workspace for any of
+ * them, so a workbench whose only route is its Workbook viewer answers again
+ * after the proxy was removed, as it does after `apply`.
+ */
+export async function workspaceIsRouted(
+  name: string,
+  ports: readonly number[],
+  services: readonly HttpService[],
+  home: string = monocerosHome(),
+): Promise<boolean> {
+  if (ports.length > 0) return true;
+  if ((await managedRoutes(name, home)).length > 0) return true;
+  const table = await routeTable(name, home, {
+    ports: [...ports],
+    httpServices: services,
+  });
+  return table.projects.length > 0;
 }
 
 /**

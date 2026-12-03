@@ -15,6 +15,7 @@ import {
   routeSignature,
   syncRoutes,
   watchRoutes,
+  workspaceIsRouted,
 } from '../src/proxy/route-sync.js';
 
 const WORKBOOK_REF = 'ghcr.io/getmonoceros/monoceros-features/workbook:1';
@@ -286,6 +287,39 @@ describe('syncRoutes (#155, #157)', () => {
     expect(
       readFileSync(dynamicConfigPath('acme', { monocerosHome: home }), 'utf8'),
     ).toContain('Host(`acme-shop.localhost`)');
+  });
+});
+
+describe('workspaceIsRouted', () => {
+  it('is false for a workbench without a port, a managed process or a project route', async () => {
+    await yml('wb', '');
+    await fs.mkdir(path.join(root('wb'), 'projects'), { recursive: true });
+    expect(await workspaceIsRouted('wb', [], [], home)).toBe(false);
+  });
+
+  it('is true for a declared port', async () => {
+    await yml('wb', 'routing:\n  ports:\n    - 3000\n');
+    expect(await workspaceIsRouted('wb', [3000], [], home)).toBe(true);
+  });
+
+  it('is true for a Workbook viewer on a workbench without any port, so start brings the proxy back', async () => {
+    await yml('wb', '');
+    const dir = path.join(root('wb'), '.monoceros', 'apps', 'workbook-app');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'launch.json'),
+      JSON.stringify({
+        version: 1,
+        targets: [{ name: 'default', command: 'node', port: 47000 }],
+      }),
+    );
+    expect(await workspaceIsRouted('wb', [], [], home)).toBe(true);
+  });
+
+  it('is true for a project with a port in its launch config', async () => {
+    await yml('wb', '');
+    await launch('web', [5173], 'wb');
+    expect(await workspaceIsRouted('wb', [], [], home)).toBe(true);
   });
 });
 
