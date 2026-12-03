@@ -8,7 +8,9 @@
   this reuses), [ADR 0018](0018-tool-freshness-model.md) (agent config is
   written at apply), [ADR 0019](0019-component-taxonomy-service-feature-dependency.md)
   (what a feature is), [ADR 0045](0045-mcp-servers-as-catalog-components.md)
-  (the `monoceros-docs` server it relies on)
+  (the `monoceros-docs` server it relies on),
+  [ADR 0073](0073-a-features-skills-ship-with-the-features-package.md) (the
+  `workbook` feature's skills ship with its package instead)
 
 ## Context
 

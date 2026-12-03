@@ -90,6 +90,10 @@ cat >"${SHARE}/refresh.d/workbook.sh" <<'HOOK'
 # it. The viewers start after this hook, so they run the version it leaves.
 # A viewer installed from a local tarball (dev) is left alone.
 #
+# Then the package writes its skills for every coding agent in the workbench
+# (ADR 0073): they ship with the viewer, so they always match the schema the
+# viewer reads.
+#
 # Runs as node, the install is root's: hence sudo. Best-effort by contract.
 set -u
 
@@ -101,29 +105,40 @@ note() {
   printf '%s\n' "$1" >>"${MONOCEROS_REFRESH_LOG}" 2>/dev/null || true
 }
 
-installed="$(node -p "require('${PKG_DIR}/package.json').version" 2>/dev/null)"
-case "$(cat /usr/local/share/monoceros/workbook/source 2>/dev/null)" in
-  local*)
-    note "workbook viewer ${installed:-unknown} (local build, not refreshed)"
-    exit 0
-    ;;
-esac
+refresh() {
+  installed="$(node -p "require('${PKG_DIR}/package.json').version" 2>/dev/null)"
+  case "$(cat /usr/local/share/monoceros/workbook/source 2>/dev/null)" in
+    local*)
+      note "workbook viewer ${installed:-unknown} (local build, not refreshed)"
+      return 0
+      ;;
+  esac
 
-latest="$(npm view "${PKG}" version 2>/dev/null)"
-if [ -z "${latest}" ]; then
-  note "workbook viewer: could not check npm, keeping ${installed:-the version from the image}"
-  exit 0
-fi
-if [ "${latest}" = "${installed}" ]; then
-  note "workbook viewer ${installed} (already current)"
-  exit 0
-fi
-if sudo env "PATH=${PATH}" npm install -g --prefix /usr/local --no-audit --no-fund "${PKG}@${latest}" >/dev/null 2>&1; then
-  sudo chown -R root:root "${PKG_DIR}" 2>/dev/null
-  sudo chmod -R go-w "${PKG_DIR}" 2>/dev/null
-  note "workbook viewer ${latest} (updated from ${installed:-unknown})"
-else
-  note "workbook viewer: could not install ${latest}, keeping ${installed:-the version from the image}"
+  latest="$(npm view "${PKG}" version 2>/dev/null)"
+  if [ -z "${latest}" ]; then
+    note "workbook viewer: could not check npm, keeping ${installed:-the version from the image}"
+    return 0
+  fi
+  if [ "${latest}" = "${installed}" ]; then
+    note "workbook viewer ${installed} (already current)"
+    return 0
+  fi
+  if sudo env "PATH=${PATH}" npm install -g --prefix /usr/local --no-audit --no-fund "${PKG}@${latest}" >/dev/null 2>&1; then
+    sudo chown -R root:root "${PKG_DIR}" 2>/dev/null
+    sudo chmod -R go-w "${PKG_DIR}" 2>/dev/null
+    note "workbook viewer ${latest} (updated from ${installed:-unknown})"
+  else
+    note "workbook viewer: could not install ${latest}, keeping ${installed:-the version from the image}"
+  fi
+}
+refresh
+
+if [ -f "${PKG_DIR}/bin/install-skills.mjs" ]; then
+  if out="$(node "${PKG_DIR}/bin/install-skills.mjs" 2>&1)"; then
+    note "${out}"
+  else
+    note "workbook skills: could not write them (${out})"
+  fi
 fi
 HOOK
 chmod 0755 "${SHARE}/refresh.d/workbook.sh"
