@@ -446,11 +446,6 @@ describe('runApply', () => {
       'keycloak',
       'the service keycloak of clash',
     ],
-    [
-      'a reserved workbook- project',
-      'workbook-x',
-      'the Workbook viewers of clash',
-    ],
     ['an all-digit project', '8080', 'port 8080 of clash'],
     ['a host of another workbench', 'shop', 'the workbench clash-shop'],
   ])('aborts before the build on %s (#155)', async (_what, project, theirs) => {

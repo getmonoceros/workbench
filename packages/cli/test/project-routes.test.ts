@@ -18,7 +18,7 @@ import {
   workspaceIsRouted,
 } from '../src/proxy/route-sync.js';
 
-const WORKBOOK_REF = 'ghcr.io/getmonoceros/monoceros-features/workbook:1';
+const NOTES_REF = 'ghcr.io/example/features/notes:1';
 
 let home: string;
 const root = (name = 'acme') => path.join(home, 'container', name);
@@ -58,7 +58,7 @@ beforeEach(async () => {
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
 describe('project routes (#155)', () => {
-  it('leaves the routes file byte-identical without apps and without a Workbook', async () => {
+  it('leaves the routes file byte-identical without apps and without a feature process', async () => {
     await yml('acme', 'routing:\n  ports:\n    - 3000\n');
     // A project without a launch config, and one whose targets declare no port.
     await fs.mkdir(path.join(root(), 'projects', 'plain'), { recursive: true });
@@ -154,14 +154,22 @@ describe('route collisions (#155)', () => {
     ]);
   });
 
-  it('refuses the reserved workbook- prefix and an all-digit name', async () => {
+  it("refuses an all-digit name and a feature process's name", async () => {
     await yml('acme', '');
-    await launch('workbook-x', [3000]);
+    await launch('notes-x', [3000]);
     await launch('8080', [3000]);
+    const dir = path.join(root(), '.monoceros', 'apps', 'notes-x');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(
+      path.join(dir, 'launch.json'),
+      JSON.stringify({
+        targets: [{ name: 'server', command: 'x', port: 47000 }],
+      }),
+    );
     const { collisions } = await routeTable('acme', home);
     expect(collisions.map((c) => [c.project, c.theirs])).toEqual([
       ['8080', 'port 8080 of acme (every all-digit name)'],
-      ['workbook-x', 'the Workbook viewers of acme (every workbook-* name)'],
+      ['notes-x', 'notes-x of acme'],
     ]);
   });
 
@@ -214,11 +222,32 @@ describe('route collisions (#155)', () => {
   });
 });
 
-describe('syncRoutes (#155, #157)', () => {
+describe('syncRoutes (#155, ADR 0074)', () => {
   const calls: string[][] = [];
   const exec = async (_id: string, argv: readonly string[]) => {
     calls.push([...argv]);
     return { exitCode: 0, stdout: '', stderr: '' };
+  };
+  // What a feature's apps.d script answers: one server per project holding a
+  // `notes/` directory. Counted, so a test sees whether docker was asked.
+  let asked = 0;
+  const captureExec = async () => {
+    asked++;
+    const projects = await fs
+      .readdir(path.join(root(), 'projects'))
+      .catch(() => [] as string[]);
+    const lines: string[] = [];
+    for (const p of projects.sort()) {
+      const has = await fs.stat(path.join(root(), 'projects', p, 'notes')).then(
+        () => true,
+        () => false,
+      );
+      if (has)
+        lines.push(
+          `notes\t${JSON.stringify({ name: `notes-${p}`, command: 'notes-server' })}`,
+        );
+    }
+    return { exitCode: 0, stdout: lines.join('\n') + '\n', stderr: '' };
   };
   const lookupDocker = async () => ({
     exitCode: 0,
@@ -227,56 +256,78 @@ describe('syncRoutes (#155, #157)', () => {
   });
   const proxyDocker = async () => ({ exitCode: 0, stdout: '{}', stderr: '' });
   const sync = () =>
-    syncRoutes({ name: 'acme', home, exec, lookupDocker, proxyDocker });
+    syncRoutes({
+      name: 'acme',
+      home,
+      exec,
+      captureExec,
+      lookupDocker,
+      proxyDocker,
+    });
 
   beforeEach(() => {
     calls.length = 0;
+    asked = 0;
   });
 
-  it('starts the viewer of a new Workbook and routes it, then stops it when the Workbook is gone', async () => {
-    await yml('acme', `features:\n  - ref: ${WORKBOOK_REF}\n`);
-    await fs.mkdir(path.join(root(), 'projects', 'shop', '.workbook'), {
+  it('starts the process a feature declares and routes it, then stops it when it is no longer declared', async () => {
+    await yml('acme', `features:\n  - ref: ${NOTES_REF}\n`);
+    await fs.mkdir(path.join(root(), 'projects', 'shop', 'notes'), {
       recursive: true,
     });
     const first = await sync();
-    expect(first.started).toEqual(['workbook-shop']);
-    expect(calls).toEqual([['monoceros-ctl', 'start', 'workbook-shop']]);
+    expect(first.started).toEqual(['notes-shop']);
+    expect(calls).toEqual([['monoceros-ctl', 'start', 'notes-shop']]);
     const yaml = readFileSync(
       dynamicConfigPath('acme', { monocerosHome: home }),
       'utf8',
     );
-    expect(yaml).toContain('Host(`acme-workbook-shop.localhost`)');
+    expect(yaml).toContain('Host(`acme-notes-shop.localhost`)');
 
     // Nothing new: no docker, no second start.
     calls.length = 0;
+    asked = 0;
     expect((await sync()).started).toEqual([]);
     expect(calls).toEqual([]);
+    expect(asked).toBe(0);
 
-    await fs.rm(path.join(root(), 'projects', 'shop', '.workbook'), {
+    await fs.rm(path.join(root(), 'projects', 'shop', 'notes'), {
       recursive: true,
     });
     const gone = await sync();
-    expect(gone.removed).toEqual(['workbook-shop']);
-    expect(calls).toEqual([['monoceros-ctl', 'stop', 'workbook-shop']]);
+    expect(gone.removed).toEqual(['notes-shop']);
+    expect(calls).toEqual([['monoceros-ctl', 'stop', 'notes-shop']]);
     await expect(
-      fs.access(path.join(root(), '.monoceros', 'apps', 'workbook-shop')),
+      fs.access(path.join(root(), '.monoceros', 'apps', 'notes-shop')),
     ).rejects.toThrow();
   });
 
-  it('touches no Workbook while the container is down', async () => {
-    await yml('acme', `features:\n  - ref: ${WORKBOOK_REF}\n`);
-    await fs.mkdir(path.join(root(), 'projects', 'shop', '.workbook'), {
+  it('asks no feature on a workbench without features or processes', async () => {
+    await yml('acme', '');
+    await fs.mkdir(path.join(root(), 'projects', 'shop', 'notes'), {
+      recursive: true,
+    });
+    await sync();
+    expect(asked).toBe(0);
+  });
+
+  it('touches no process while the container is down, and asks again once it is up', async () => {
+    await yml('acme', `features:\n  - ref: ${NOTES_REF}\n`);
+    await fs.mkdir(path.join(root(), 'projects', 'shop', 'notes'), {
       recursive: true,
     });
     const r = await syncRoutes({
       name: 'acme',
       home,
       exec,
+      captureExec,
       lookupDocker: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
       proxyDocker,
     });
     expect(r.started).toEqual([]);
     expect(calls).toEqual([]);
+    expect(asked).toBe(0);
+    expect((await sync()).started).toEqual(['notes-shop']);
   });
 
   it('writes the route of a new project', async () => {
@@ -302,9 +353,9 @@ describe('workspaceIsRouted', () => {
     expect(await workspaceIsRouted('wb', [3000], [], home)).toBe(true);
   });
 
-  it('is true for a Workbook viewer on a workbench without any port, so start brings the proxy back', async () => {
+  it("is true for a feature's process on a workbench without any port, so start brings the proxy back", async () => {
     await yml('wb', '');
-    const dir = path.join(root('wb'), '.monoceros', 'apps', 'workbook-app');
+    const dir = path.join(root('wb'), '.monoceros', 'apps', 'notes-app');
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(
       path.join(dir, 'launch.json'),
@@ -324,7 +375,7 @@ describe('workspaceIsRouted', () => {
 });
 
 describe('watchRoutes (#155)', () => {
-  it('syncs at start and again when a launch config or a Workbook appears', async () => {
+  it('syncs at start and again when a launch config or a new entry in a project appears', async () => {
     await yml('acme', '');
     let syncs = 0;
     const w = watchRoutes({
@@ -337,10 +388,14 @@ describe('watchRoutes (#155)', () => {
     });
     try {
       await expect.poll(() => syncs).toBe(1);
+      // The new `.monoceros/` entry and the launch config in it may land in
+      // one tick or in two, so this asks for at least one sync more.
       await launch('shop', [3000]);
-      await expect.poll(() => syncs).toBe(2);
-      await fs.mkdir(path.join(root(), 'projects', 'shop', '.workbook'));
-      await expect.poll(() => syncs).toBe(3);
+      await expect.poll(() => syncs).toBeGreaterThanOrEqual(2);
+      await new Promise((r) => setTimeout(r, 50));
+      const settled = syncs;
+      await fs.mkdir(path.join(root(), 'projects', 'shop', 'notes'));
+      await expect.poll(() => syncs).toBe(settled + 1);
     } finally {
       w.dispose();
     }

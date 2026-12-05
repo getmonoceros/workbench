@@ -24,7 +24,7 @@ export const openCommand = defineCommand({
   },
   run({ args }) {
     return dispatch(async () => {
-      // Routes and Workbook viewers created since the last sync (#155).
+      // Routes and feature processes created since the last sync (#155).
       await catchUpRoutes(args.name);
       return runOpen({ name: args.name, tool: args.tool });
     });

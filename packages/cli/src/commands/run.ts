@@ -42,7 +42,7 @@ export const runCommand = defineCommand({
       process.exit(1);
     }
     try {
-      // Routes and Workbook viewers created since the last sync (#155).
+      // Routes and feature processes created since the last sync (#155).
       await catchUpRoutes(args.name);
       const exitCode = await runInContainer({
         root: containerDir(args.name),

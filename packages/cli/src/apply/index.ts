@@ -72,7 +72,6 @@ import {
 } from '../create/catalog.js';
 import { hasWantedApps, runAppCtl } from '../devcontainer/app-control.js';
 import { unmetFeatureRequirements } from './feature-requires.js';
-import { hasWorkbookFeature, listWorkbooks } from '../workbook/provision.js';
 import { syncRoutes } from '../proxy/route-sync.js';
 import { formatRouteCollisions, routeTable } from '../proxy/project-routes.js';
 import { realContainerExec } from '../devcontainer/locate-running.js';
@@ -1000,8 +999,6 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
       createOpts,
       components,
       hostPort: machine.hostPort,
-      // The Workbooks known so far; rewritten once the clones are in.
-      workbooks: await listWorkbooks(opts.name, home),
     });
   } catch (err) {
     const msg = `briefing files not written: ${err instanceof Error ? err.message : String(err)}`;
@@ -1458,15 +1455,15 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
         }
       }
 
-      // Routes and Workbooks (#155, #157), now that the clones and their
-      // worktrees (#158) are in: one managed viewer per `.workbook/` (or none
-      // left over without the feature), and a route per project. The same
-      // sync the host-side daemon runs later, here for everything present.
-      const hadWorkbooks =
-        hasWorkbookFeature(createOpts.features) ||
-        (await listWorkbooks(opts.name, home)).length > 0;
+      // Routes and feature processes (#155, ADR 0074), now that the clones
+      // and whatever the features' post-clone hooks made of them are in: the
+      // processes the `apps.d` scripts declare, and a route per project. The
+      // same sync the host-side daemon runs later, here for everything
+      // present. The briefing is written again afterwards, because it lists
+      // the processes and carries what the features' `briefing.d` scripts
+      // wrote during post-create.
       try {
-        const { workbooks } = await syncRoutes({
+        await syncRoutes({
           name: opts.name,
           home,
           always: true,
@@ -1474,18 +1471,21 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
           exec: realContainerExec,
           ...(opts.proxyDocker ? { proxyDocker: opts.proxyDocker } : {}),
         });
-        if (hadWorkbooks) {
-          await writeBriefing({
-            targetDir,
-            createOpts,
-            components: await loadComponentCatalog(),
-            hostPort: machine.hostPort,
-            workbooks,
-          });
-        }
       } catch (err) {
         (logger.warn ?? logger.info)(
-          `Syncing the routes and Workbook viewers skipped: ${err instanceof Error ? err.message : String(err)}`,
+          `Syncing the routes and feature processes skipped: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      try {
+        await writeBriefing({
+          targetDir,
+          createOpts,
+          components: await loadComponentCatalog(),
+          hostPort: machine.hostPort,
+        });
+      } catch (err) {
+        (logger.warn ?? logger.info)(
+          `briefing files not written: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
 

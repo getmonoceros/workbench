@@ -121,7 +121,7 @@ async function bringContainerUp(
       // Every route needs the singleton: a declared port, an exposed service
       // (a reverse proxy at `<name>-caddy.localhost` declares no
       // `routing.ports` at all), and a managed process or a project, such as
-      // the Workbook viewer of a workbench without any port. `hasPorts` means
+      // a feature's server on a workbench without any port. `hasPorts` means
       // the workspace itself is routed and has to join the proxy network.
       const services = httpServices(parsed.config.services);
       exposed = services.map((s) => s.name);

@@ -22,12 +22,11 @@ import {
   type DockerLookupExec,
 } from '../devcontainer/locate-running.js';
 import {
-  findWorkbooks,
-  hasWorkbookFeature,
-  listWorkbooks,
-  provisionWorkbooks,
-  type Workbook,
-} from '../workbook/provision.js';
+  appsScript,
+  parseAppsOutput,
+  provisionFeatureProcesses,
+} from '../features/processes.js';
+import { MANAGED_APPS_DIR, listManagedApps } from '../config/managed-apps.js';
 import { dynamicConfigPath, syncDynamicConfig } from './dynamic.js';
 import {
   attachWorkbenchToProxy,
@@ -37,16 +36,21 @@ import {
 import { routeTable } from './project-routes.js';
 import { managedRoutes } from '../config/managed-apps.js';
 
+/** Where the sync keeps the signature of the last `apps.d` run. */
+const APPS_SIGNATURE = path.join(MANAGED_APPS_DIR, '.signature');
+
 /**
- * Bring a workbench's routes and Workbook viewers in line with what is on
- * disk (#155, #157), without an `apply`. One function for every caller: the
- * host-side daemon when a project or a Workbook appears, `status` / `check` /
- * `shell` / `open` / `run` to catch up after a restart without the CLI, and
- * `apply` itself.
+ * Bring a workbench's routes and feature processes in line with what is on
+ * disk (#155, ADR 0074), without an `apply`. One function for every caller:
+ * the host-side daemon when a project changes, `status` / `check` / `shell` /
+ * `open` / `run` to catch up after a restart without the CLI, and `apply`
+ * itself.
  *
- *   1. A Workbook that appeared gets its managed launch config and its viewer
- *      is started; one that disappeared has its viewer stopped and its config
- *      removed (`provisionWorkbooks`). Needs the running container.
+ *   1. The features' `apps.d` scripts say which processes they want; a new
+ *      one gets its managed launch config and is started, one no longer
+ *      declared is stopped and its config removed. Needs the running
+ *      container, and runs only when the workspace changed since the last
+ *      run (or for apply).
  *   2. The dynamic config is rewritten: declared ports, exposed services,
  *      managed processes and project routes.
  *   3. When it changed and holds a managed process or a project, the proxy is
@@ -58,23 +62,25 @@ export interface RouteSyncOptions {
   name: string;
   home?: string;
   /**
-   * Re-provision every Workbook, start every viewer and refresh the proxy
-   * even when nothing changed. `apply`, after the container was recreated.
+   * Ask every `apps.d` script, start every feature process and refresh the
+   * proxy even when nothing changed. `apply`, after the container was
+   * recreated.
    */
   always?: boolean;
   /** Progress lines; silent by default. */
   log?: (line: string) => void;
   /** Runs `monoceros-ctl` in the container; output is captured by default. */
   exec?: ContainerExec;
+  /** Runs the `apps.d` scripts; must capture stdout. */
+  captureExec?: ContainerExec;
   lookupDocker?: DockerLookupExec;
   proxyDocker?: ProxyDockerExec;
 }
 
 export interface RouteSyncResult {
-  workbooks: Workbook[];
-  /** Managed viewers started by this sync. */
+  /** Feature processes started by this sync. */
   started: string[];
-  /** Managed viewers stopped and removed by this sync. */
+  /** Feature processes stopped and removed by this sync. */
   removed: string[];
   /** Whether a routes file is left. */
   routed: boolean;
@@ -120,7 +126,6 @@ export async function syncRoutes(
   const o = solutionConfigToCreateOptions(parsed.config);
   const ports = o.ports ?? [];
   const services = httpServices(o.services);
-  const repos = o.repos ?? [];
 
   let containerId: string | null | undefined;
   const runningId = async (): Promise<string | null> => {
@@ -140,34 +145,40 @@ export async function syncRoutes(
     }
   };
 
-  // 1. Workbooks. Only touched when the set on disk differs from the managed
-  //    configs (or for apply), so a sync with nothing new needs no docker.
-  const enabled = hasWorkbookFeature(o.features);
-  const before = await listWorkbooks(name, home);
-  const wanted = enabled ? await findWorkbooks(root, repos) : [];
-  const had = new Set(before.map((w) => w.project));
-  const differs = wanted.length !== had.size || wanted.some((p) => !had.has(p));
-  let workbooks = before;
-  let fresh: Workbook[] = [];
+  // 1. Feature processes. Only asked when the workspace changed since the
+  //    last run (or for apply), so a sync with nothing new needs no docker.
+  //    A workbench without features and without managed processes has none.
   const removed: string[] = [];
+  let fresh: string[] = [];
   let id: string | null = null;
-  if ((opts.always && (enabled || before.length > 0)) || differs) {
-    id = await runningId();
-    if (id) {
-      const containerId = id;
-      const res = await provisionWorkbooks({
-        name,
-        home,
-        repos,
-        declaredPorts: ports,
-        enabled,
-        onRemove: (app) => ctl(containerId, ['stop', app]).catch(() => {}),
-      });
-      workbooks = res.workbooks;
-      removed.push(...res.removed);
-      fresh = opts.always
-        ? workbooks
-        : workbooks.filter((w) => !had.has(w.project));
+  const hasFeatures = Object.keys(o.features ?? {}).length > 0;
+  const managed = await listManagedApps(name, home);
+  if (hasFeatures || managed.length > 0) {
+    const sigFile = path.join(root, APPS_SIGNATURE);
+    const sig = await routeSignature(name, home);
+    if (opts.always || (await readOrNull(sigFile)) !== sig) {
+      id = await runningId();
+      if (id) {
+        const containerId = id;
+        const r = await (opts.captureExec ?? quietContainerExec)(id, [
+          'bash',
+          '-c',
+          appsScript(`/workspaces/${name}`),
+        ]);
+        const apps = parseAppsOutput(r.stdout ?? '');
+        for (const problem of apps.problems) log(`apps.d: ${problem}`);
+        const res = await provisionFeatureProcesses({
+          name,
+          home,
+          declaredPorts: ports,
+          apps,
+          onRemove: (app) => ctl(containerId, ['stop', app]).catch(() => {}),
+        });
+        removed.push(...res.removed);
+        fresh = opts.always ? res.processes : res.added;
+        await fs.mkdir(path.dirname(sigFile), { recursive: true });
+        await fs.writeFile(sigFile, sig);
+      }
     }
   }
 
@@ -214,23 +225,23 @@ export async function syncRoutes(
   }
 
   if (removed.length > 0)
-    log(`Workbook viewers removed: ${removed.join(', ')}`);
+    log(`Feature processes removed: ${removed.join(', ')}`);
   const started: string[] = [];
   if (id && fresh.length > 0) {
-    log('starting the Workbook viewers…');
-    for (const wb of fresh) {
-      await ctl(id, ['start', wb.app]);
-      started.push(wb.app);
+    log('starting the feature processes…');
+    for (const app of fresh) {
+      await ctl(id, ['start', app]);
+      started.push(app);
     }
   }
-  return { workbooks, started, removed, routed };
+  return { started, removed, routed };
 }
 
 /**
  * Whether the workspace container itself has a route on the proxy: a declared
- * port, a managed process (a Workbook viewer, ADR 0069) or a project with a
+ * port, a managed process (a feature's server, ADR 0069) or a project with a
  * launch config. `start` brings the proxy up and joins the workspace for any of
- * them, so a workbench whose only route is its Workbook viewer answers again
+ * them, so a workbench whose only route is a feature's server answers again
  * after the proxy was removed, as it does after `apply`.
  */
 export async function workspaceIsRouted(
@@ -250,8 +261,9 @@ export async function workspaceIsRouted(
 
 /**
  * A cheap fingerprint of everything a sync reads from the workspace: the yml,
- * and in each place a project is looked for, its launch config and whether it
- * holds a `.workbook/`. Polled by the daemon; a handful of `stat`s, no walk.
+ * and in each place a project is looked for, its launch config and the names
+ * of its top-level entries, which is where a feature's `apps.d` script looks.
+ * Polled by the daemon; a handful of `stat`s and `readdir`s, no walk.
  */
 export async function routeSignature(
   name: string,
@@ -277,13 +289,13 @@ export async function routeSignature(
     } catch {
       // no launch config
     }
-    let workbook = false;
+    let entries = '';
     try {
-      workbook = (await fs.stat(path.join(dir, '.workbook'))).isDirectory();
+      entries = (await fs.readdir(dir)).sort().join('/');
     } catch {
-      // no Workbook
+      // not there (yet)
     }
-    parts.push(`${project}:${launch}:${workbook ? 'wb' : ''}`);
+    parts.push(`${project}:${launch}:${entries}`);
   }
   return parts.join('\n');
 }

@@ -16,7 +16,7 @@ feature:
     runtime: 1.12.0
     languages:
       node: '>=22.22'
+    # The technical brief skill reads the component catalog from it.
+    mcpServers: [monoceros-docs]
 briefing:
-  - text: 'Workbook (`workbook`) - product discovery (brief, personas, journeys, domain model, stories, tasks) stored as markdown and YAML in a project''s `.workbook/`, a worktree of the orphan branch `workbook`. Each Workbook has its own viewer, listed with its address under "Workbooks" in the conventions.'
-  - text: 'The viewer writes status, board moves, comments and criterion done flags, each as a commit of its own. You write the content through the discovery skills. Nobody edits the files by hand otherwise.'
-  - text: 'Commit your own edits in `.workbook/` (`git -C <project>/.workbook commit`), one commit per change, with a `Workbook-Change:` trailer per changed block. An uncommitted edit holds back every incoming change to the same file in the viewer until it is committed.'
+  - text: "Workbook (`workbook`) - product discovery (brief, personas, journeys, domain model, stories, tasks) stored as markdown and YAML in a project's `.workbook/`, each with its own viewer. The Workbook rules are in `.monoceros/conventions.md`."

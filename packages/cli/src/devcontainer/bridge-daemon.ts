@@ -35,9 +35,9 @@ import { syncRoutes, watchRoutes } from '../proxy/route-sync.js';
  * It carries the clipboard relay (ADR 0041) on the same terms: the runtime's
  * `xclip`/`xsel`/`wl-copy`/`pbcopy` shims (>= 1.7.0) reach the host clipboard
  * from any session, attach sessions included. And it keeps the routes current
- * (#155): it watches the places a project or a Workbook is looked for and runs
- * `syncRoutes` when they change, so a new launch config gets its route and a
- * new `.workbook/` its viewer without an `apply`.
+ * (#155): it watches the places a project is looked for and runs `syncRoutes`
+ * when they change, so a new launch config gets its route and a feature its
+ * process for what appeared there (ADR 0074) without an `apply`.
  *
  * Lifecycle: spawned detached by `apply`/`start` once the container is up,
  * self-exits when the container stops (it polls `isWorkspaceRunning`), and is

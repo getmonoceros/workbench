@@ -246,7 +246,7 @@ export async function listApps(name: string, home?: string): Promise<string[]> {
 }
 
 /**
- * The places a project (and a Workbook) is looked for: every directory
+ * The places a project is looked for: every directory
  * directly under `projects/` and every repository path from the yml.
  */
 export async function projectCandidates(

@@ -12,7 +12,7 @@ import type { AgentsMdInput } from './agents-md.js';
  * `instructions` list.
  */
 export function generateConventionsMd(
-  input: Pick<AgentsMdInput, 'containerName' | 'workbooks'>,
+  input: Pick<AgentsMdInput, 'containerName' | 'featureBriefings'>,
 ): string {
   const name = input.containerName;
   const lines: string[] = [];
@@ -94,32 +94,16 @@ export function generateConventionsMd(
     '  to suggest when the user wants to connect a GUI client (psql,',
     '  DataGrip) to one of the services.',
   );
-  const workbooks = input.workbooks ?? [];
-  if (workbooks.length > 0) {
-    lines.push(
-      '- **Workbooks: the viewer and you share the files, so commit.** Each',
-      "  `.workbook/` listed in `AGENTS.md` is a worktree of its repository's",
-      '  orphan branch `workbook`, served by its own viewer. The viewer writes',
-      '  status, board moves, comments and criterion done flags, each as a commit',
-      '  of its own; you write the content through the discovery skills; nobody',
-      '  edits the files by hand otherwise. Commit every edit you make there,',
-      '  one commit per change, with a `Workbook-Change:` trailer per changed',
-      '  block (`git -C projects/<project>/.workbook commit`). The viewer leaves',
-      '  your uncommitted edit alone, but an incoming change to the same file',
-      '  waits until you commit. Build in roadmap order: the next story or task',
-      '  comes from the first journey or enabler in `roadmap.yml` that has one',
-      '  ready (`now`, then `next`, then `later`), and inside it the first ready',
-      '  one in its build order. That order is `order` in `roadmap.yml`, the',
-      "  parent's stories and tasks in the order they are built; what it does",
-      '  not list follows, stories first, then tasks, by number. Never by id',
-      '  alone: stories and tasks number separately. Checking or changing the',
-      '  order is the `planning-stories-tasks-workbook` skill, and you never',
-      "  reorder anything without the user's word. The viewers are",
-      '  Monoceros-managed processes: do not start, stop or reconfigure them,',
-      `  \`monoceros apply ${name}\` on the host does that.`,
-    );
-  }
   lines.push('');
+
+  // What each feature tells the agent (ADR 0074): its own text, written by
+  // its `briefing.d` script, so it changes with the feature and not the CLI.
+  for (const fb of input.featureBriefings ?? []) {
+    lines.push(`## ${fb.feature}`);
+    lines.push('');
+    lines.push(fb.text.trimEnd());
+    lines.push('');
+  }
 
   return lines.join('\n');
 }

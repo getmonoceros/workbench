@@ -19,6 +19,8 @@ import {
   loadFeatureManifestSummary,
   type FeatureManifestSummary,
 } from '../init/manifest.js';
+import { readFeatureBriefings } from '../features/briefing.js';
+import { readManagedProcesses } from '../features/processes.js';
 
 /**
  * Write the briefing files into the container workspace:
@@ -64,7 +66,9 @@ export async function writeBriefing(input: WriteBriefingInput): Promise<void> {
     manifestLoader,
     input.hostPort ?? 80,
   );
-  if (input.workbooks) agentsInput.workbooks = input.workbooks;
+  // Read from the workspace, so every writer (apply, add-port, …) keeps them.
+  agentsInput.processes = await readManagedProcesses(input.targetDir);
+  agentsInput.featureBriefings = await readFeatureBriefings(input.targetDir);
   const agentsBody = generateAgentsMd(agentsInput);
   const claudeBody = generateClaudeMd();
   const commandsBody = generateCommandsMd(subCommands);
@@ -135,8 +139,6 @@ export interface WriteBriefingInput {
    * control.
    */
   manifestLoader?: (ref: string) => FeatureManifestSummary | undefined;
-  /** The Workbooks with a viewer (#157), listed with their addresses. */
-  workbooks?: readonly { project: string; app: string }[];
 }
 
 /**

@@ -15,7 +15,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DISCOVERY_SKILLS,
   SHARED,
-  missingHints,
   writeDiscovery,
 } from '../src/create/discovery-atlassian.js';
 import { opencodeCommand, withNotice } from '../src/create/skill-sets.js';
@@ -227,21 +226,6 @@ describe('writeDiscovery', () => {
       'monoceros add-feature acme atlassian/twg',
     );
     expect(await exists(SKILL_DIRS['claude-code'])).toBe(true);
-  });
-
-  it('names the command for a missing monoceros-docs', async () => {
-    await write(full, { mcpServers: [] });
-    expect(warnings().join('\n')).toContain(
-      'monoceros add-mcp-server acme monoceros-docs',
-    );
-  });
-
-  it('takes the docs server under another name by its URL', () => {
-    const hints = missingHints(NAME, {
-      features: full as never,
-      mcpServers: [{ ...DOCS, name: 'docs' }],
-    });
-    expect(hints).toEqual([]);
   });
 
   it('names the agents to add when there is none', async () => {

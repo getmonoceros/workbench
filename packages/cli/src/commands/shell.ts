@@ -21,7 +21,7 @@ export const shellCommand = defineCommand({
   },
   async run({ args }) {
     try {
-      // Routes and Workbook viewers created since the last sync (#155).
+      // Routes and feature processes created since the last sync (#155).
       await catchUpRoutes(args.name);
       const exitCode = await runShell({
         root: containerDir(args.name),

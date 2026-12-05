@@ -3,7 +3,6 @@ import { consola } from 'consola';
 import path from 'node:path';
 import type { Document } from 'yaml';
 import { parseConfig, readConfig, stringifyConfig } from '../config/io.js';
-import { hasWorkbookFeature } from '../workbook/provision.js';
 import { matchMonocerosFeature } from '../util/ref.js';
 import {
   AGENTS,
@@ -128,10 +127,9 @@ import {
 import { solutionConfigToCreateOptions } from '../config/transform.js';
 import { writeBriefing } from '../briefing/index.js';
 import {
-  DOCS_MCP_NAME,
-  NEEDS_DOCS_MCP,
-  registersDocsServer,
-} from '../create/discovery-atlassian.js';
+  registersMcpServer,
+  requiredMcpServers,
+} from '../features/required-mcp.js';
 import type { FeatureOptions, RepoEntry } from '../create/types.js';
 import {
   addAptPackagesToDoc,
@@ -761,22 +759,14 @@ async function tryCloneInRunningContainer(
       `git -C ${shquote(targetRel)} config user.email ${shquote(entry.gitUser.email)}`,
     );
   }
-  // The Workbook (#158), right after the clone, as post-create.sh does it.
-  const yml = parseConfig(
-    await fs.readFile(containerConfigPath(input.name, home), 'utf8'),
-  ).config;
-  if (
-    hasWorkbookFeature(
-      Object.fromEntries((yml.features ?? []).map((f) => [f.ref, {}])),
-    )
-  ) {
-    script.push(
-      `if git -C ${shquote(targetRel)} rev-parse -q --verify refs/remotes/origin/workbook >/dev/null; then`,
-      `  git -C ${shquote(targetRel)} worktree add .workbook workbook`,
-      `  echo "[add-repo] Checked out the Workbook into ${targetRel}/.workbook; \\\`monoceros apply ${containerName}\\\` starts its viewer."`,
-      `fi`,
-    );
-  }
+  // Per-feature post-clone hooks (ADR 0074), right after the clone, as
+  // post-create.sh runs them on every apply.
+  script.push(
+    `for hook in /usr/local/share/monoceros/post-clone.d/*.sh; do`,
+    `  [ -f "$hook" ] || continue`,
+    `  bash "$hook" "$PWD/${targetRel}" || echo "[add-repo] post-clone hook failed: $(basename "$hook")" >&2`,
+    `done`,
+  );
   const execFn = input.containerExec ?? realContainerExec;
   let exit;
   try {
@@ -946,16 +936,17 @@ export async function runAddFeature(
   // overwrite-protected behavior. `raw` is the form the builder typed,
   // echoed in the conflict error so the remove-feature hint matches.
   let carriedFrom: string[] = [];
-  // The discovery's technical brief reads the catalog from the docs MCP
-  // server, which needs no credentials: it comes along instead of being one
-  // more hint at apply (ADR 0068). Both discovery-atlassian and workbook
-  // carry such a technical brief.
-  const docsServer = NEEDS_DOCS_MCP.includes(
-    matchMonocerosFeature(resolved.ref)?.name ?? '',
-  )
-    ? await docsServerEntry()
-    : undefined;
-  let docsAdded = false;
+  // The catalog MCP servers the feature needs (`requires.mcpServers`, ADR
+  // 0074) come along instead of being one more hint at apply, like the docs
+  // server the discovery's technical brief reads the catalog from.
+  const descriptors = await loadDescriptorCatalog();
+  const needed: { name: string; options: FeatureOptions; header: string }[] =
+    [];
+  for (const server of requiredMcpServers(descriptors, resolved.ref)) {
+    const entry = mcpServerEntry(descriptors, server);
+    if (entry) needed.push(entry);
+  }
+  const serversAdded: string[] = [];
   const result = await mutate(
     input,
     (doc) => {
@@ -968,25 +959,31 @@ export async function runAddFeature(
         displayName: raw,
         containerName: input.name,
       });
-      const servers = (doc.toJS() as { mcpServers?: { name: string }[] })
-        .mcpServers;
-      if (added && docsServer && !registersDocsServer(servers)) {
-        docsAdded = addMcpToDoc(doc, docsServer.name, docsServer.options, {
-          header: docsServer.header,
-          containerName: input.name,
-        });
+      for (const server of needed) {
+        const servers = (
+          doc.toJS() as { mcpServers?: { name: string; url?: string }[] }
+        ).mcpServers;
+        if (!added || registersMcpServer(descriptors, servers, server.name))
+          continue;
+        if (
+          addMcpToDoc(doc, server.name, server.options, {
+            header: server.header,
+            containerName: input.name,
+          })
+        )
+          serversAdded.push(server.name);
       }
       return added;
     },
-    // Said here instead, so the reminder comes after the docs server line.
-    { skipApplyReminder: docsServer !== undefined },
+    // Said here instead, so the reminder comes after the server lines.
+    { skipApplyReminder: needed.length > 0 },
   );
-  if (docsAdded) {
+  for (const server of serversAdded) {
     (input.logger ?? defaultLogger()).info(
-      `Also registered the ${DOCS_MCP_NAME} MCP server: the discovery's technical brief reads the component catalog from it.`,
+      `Also registered the ${server} MCP server, which the ${raw} feature needs.`,
     );
   }
-  if (docsServer && result.status === 'updated') {
+  if (needed.length > 0 && result.status === 'updated') {
     (input.logger ?? defaultLogger()).info(applyReminder(input.name));
   }
   if (result.status === 'updated') {
@@ -1068,12 +1065,12 @@ export async function runAddFeature(
   return result;
 }
 
-/** The docs MCP server as `add-mcp-server` writes it, if the catalog has it. */
-async function docsServerEntry(): Promise<
-  { name: string; options: FeatureOptions; header: string } | undefined
-> {
-  const catalog = await loadDescriptorCatalog();
-  const descriptor = findMcpConnector(catalog, DOCS_MCP_NAME);
+/** A catalog MCP server as `add-mcp-server` writes it, if the catalog has it. */
+function mcpServerEntry(
+  catalog: Map<string, CatalogComponent>,
+  server: string,
+): { name: string; options: FeatureOptions; header: string } | undefined {
+  const descriptor = findMcpConnector(catalog, server);
   if (!descriptor) return undefined;
   const local = isLocalComponent(catalog, descriptor);
   const doc = buildMcpConnectorDoc(descriptor, local);

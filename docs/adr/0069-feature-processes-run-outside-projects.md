@@ -2,6 +2,9 @@
 
 - Status: accepted
 - Date: 2026-11-28
+- Amended by: [ADR 0074](0074-a-features-logic-ships-with-its-package.md):
+  which processes a feature wants comes from its `apps.d` script, not from
+  code in `apply`
 - Implements: #157
 - Relates to: [ADR 0028](0028-restore-running-apps-across-apply.md) (the
   `reconcile` primitive and the pid file as the "wanted" marker),

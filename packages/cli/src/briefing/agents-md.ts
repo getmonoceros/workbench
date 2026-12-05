@@ -83,11 +83,15 @@ export interface AgentsMdInput {
    */
   limits?: readonly ContainerLimit[];
   /**
-   * The Workbooks that have a viewer (#157): the project they sit in and the
-   * managed app that serves them. Optional: absent without the workbook
-   * feature.
+   * The processes Monoceros runs for the features (ADR 0069, 0074), with the
+   * port the proxy routes and the line the feature describes them with.
    */
-  workbooks?: readonly { project: string; app: string }[];
+  processes?: readonly { app: string; port?: number; description?: string }[];
+  /**
+   * What the features' `briefing.d` scripts wrote (ADR 0074), one entry per
+   * feature, rendered into `.monoceros/conventions.md`.
+   */
+  featureBriefings?: readonly { feature: string; text: string }[];
 }
 
 export interface FeatureDisplay {
@@ -365,21 +369,22 @@ export function generateAgentsMd(input: AgentsMdInput): string {
     lines.push('');
   }
 
-  const workbooks = input.workbooks ?? [];
-  if (workbooks.length > 0) {
-    lines.push('### Workbooks');
+  const processes = input.processes ?? [];
+  if (processes.length > 0) {
+    lines.push('### Processes the features run');
     lines.push('');
-    for (const wb of workbooks) {
-      lines.push(
-        `- \`projects/${wb.project}/.workbook/\` → http://${input.containerName}-${wb.app}.localhost${portSuffix}`,
-      );
+    for (const p of processes) {
+      const url =
+        p.port !== undefined
+          ? ` → http://${input.containerName}-${p.app}.localhost${portSuffix}`
+          : '';
+      const what = p.description ? `: ${p.description}` : '';
+      lines.push(`- \`${p.app}\`${url}${what}`);
     }
     lines.push('');
     lines.push(
-      'Each Workbook has its own viewer at the address above. The viewer writes',
-      'status, board moves, comments and criterion done flags; you write the',
-      'content through the discovery skills and commit your own Workbook edits',
-      '(see the Workbook rules in `.monoceros/conventions.md`).',
+      'Monoceros runs these for the features. Do not start, stop or',
+      `reconfigure them; \`monoceros apply ${input.containerName}\` on the host does that.`,
     );
     lines.push('');
   }

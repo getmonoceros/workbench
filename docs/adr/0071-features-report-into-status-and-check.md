@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-28
+- Amended by: [ADR 0074](0074-a-features-logic-ships-with-its-package.md):
+  the Workbook's `status.d` and `check.d` logic ships with its package
 - Implements: #157
 - Relates to: [ADR 0054](0054-apply-delivers-current-tools-upgrade-moves-the-services.md)
   (the `refresh.d` hooks this mirrors),

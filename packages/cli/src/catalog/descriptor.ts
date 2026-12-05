@@ -502,6 +502,11 @@ export const FeatureBlockSchema = z.object({
         .regex(/^\d+\.\d+\.\d+$/)
         .optional(),
       languages: z.record(z.string(), z.string().min(1)).optional(),
+      /**
+       * Catalog MCP servers the feature needs (ADR 0074): `init` and
+       * `add-feature` bring them along, `apply` hints when one is missing.
+       */
+      mcpServers: z.array(z.string().min(1)).optional(),
     })
     .optional(),
 });

@@ -70,29 +70,6 @@ export const SHARED: Readonly<Record<string, readonly Skill[]>> = {
 /** The repository the plugin this feature replaces came from. */
 const PLUGIN_REPO = 'github.com/getmonoceros/monoceros-discovery';
 
-/** The docs MCP server's endpoint, however the builder named the entry. */
-const DOCS_MCP_URL = 'mcp.getmonoceros.build';
-
-/** The catalog name of the docs MCP server the technical brief reads. */
-export const DOCS_MCP_NAME = 'monoceros-docs';
-
-/**
- * The features whose technical brief reads the component catalog from the
- * docs MCP server: this one, and `workbook`, whose skills write the same
- * discovery into a Workbook. `add-feature` and `init` bring the server along
- * with either (ADR 0068).
- */
-export const NEEDS_DOCS_MCP: readonly string[] = [FEATURE, 'workbook'];
-
-/** Whether the workbench registers the docs MCP server, by name or by URL. */
-export function registersDocsServer(
-  mcpServers: readonly { name: string; url?: string }[] | undefined,
-): boolean {
-  return (mcpServers ?? []).some(
-    (s) => s.name === DOCS_MCP_NAME || (s.url ?? '').includes(DOCS_MCP_URL),
-  );
-}
-
 /** The skills, the shared files, under the feature's own templates. */
 const DISCOVERY: SkillSet = {
   feature: FEATURE,
@@ -161,12 +138,6 @@ export function missingHints(
     hints.push(
       `[${FEATURE}] the discovery reads and writes Confluence and Jira through twg, which this workbench does not have. Add it with:\n` +
         `  monoceros add-feature ${containerName} atlassian/twg`,
-    );
-  }
-  if (!registersDocsServer(opts.mcpServers)) {
-    hints.push(
-      `[${FEATURE}] the technical brief reads the component catalog from the monoceros-docs MCP server, which this workbench does not register. Add it with:\n` +
-        `  monoceros add-mcp-server ${containerName} monoceros-docs`,
     );
   }
   if (legacyPlugin) {

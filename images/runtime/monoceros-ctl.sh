@@ -18,7 +18,7 @@
 # Monoceros does not infer the start command.
 #
 # A second source holds the processes Monoceros itself manages for a feature
-# (one Workbook viewer per Workbook, ADR 0069): .monoceros/apps/<app>/launch.json
+# (a server a feature runs, ADR 0069): .monoceros/apps/<app>/launch.json
 # at the workspace root, written by `apply`, never by the builder. Every command
 # treats both alike; a name under projects/ wins over a managed one. A managed
 # target's `cwd` may be absolute, because what it runs lives in the image, not

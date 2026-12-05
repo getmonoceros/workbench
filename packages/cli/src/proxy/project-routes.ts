@@ -22,10 +22,11 @@ import type { HttpService } from '../config/http-services.js';
  *   - `<name>-<project>-<port>.localhost` → each port of the project
  *
  * `<project>` is the directory under `projects/` (a `/` in a nested repository
- * path becomes `-`), never the repo name. A project is looked for in the same
- * two places as a Workbook: directly under `projects/`, and at every repository
- * path from the yml. No recursive search, so the host-side watcher only needs
- * these places.
+ * path becomes `-`), never the repo name. A project is looked for in two
+ * places: directly under `projects/`, and at every repository path from the
+ * yml. No recursive search, so the host-side watcher only needs these places.
+ * A feature's managed process is one more address the routes are checked
+ * against.
  *
  * The routes are additive: exact hosts only, so they cannot shadow the
  * workbench's existing addresses. A project whose host collides with another
@@ -183,13 +184,6 @@ function reservedClash(
       project: route.project,
       host,
       theirs: `port ${route.label} of ${name} (every all-digit name)`,
-    };
-  }
-  if (route.label.startsWith('workbook-')) {
-    return {
-      project: route.project,
-      host,
-      theirs: `the Workbook viewers of ${name} (every workbook-* name)`,
     };
   }
   const svc = services.find((s) => s.name === route.label);

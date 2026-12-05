@@ -55,11 +55,7 @@ import { loadFeatureManifestSummary } from './manifest.js';
 import { renderWorkbenchTemplate } from './templates.js';
 import { replacementFor, retiredNotice } from '../util/retired-features.js';
 import { noAgentHint, rolesWithoutAgent } from '../create/agent-roles.js';
-import {
-  DOCS_MCP_NAME,
-  NEEDS_DOCS_MCP,
-} from '../create/discovery-atlassian.js';
-import { matchMonocerosFeature } from '../util/ref.js';
+import { requiredMcpServers } from '../features/required-mcp.js';
 import {
   collectEnvPromptCandidates,
   collectMcpEnvPromptCandidates,
@@ -326,21 +322,22 @@ export async function runInit(opts: RunInitOptions): Promise<RunInitResult> {
     .filter((sel) => catalog.has(sel))
     .filter((sel) => !explicitFeatures.includes(sel));
 
-  // The discovery's technical brief reads the catalog from the docs MCP
-  // server, so it comes along with discovery-atlassian and workbook
-  // (ADR 0068). A template takes the --with-* entries through
-  // `add-feature`, which does the same.
+  // The catalog MCP servers a feature needs come along with it
+  // (`requires.mcpServers`, ADR 0074), like the docs server the discovery's
+  // technical brief reads the catalog from. A template takes the --with-*
+  // entries through `add-feature`, which does the same.
   const mcpServers = [...(opts.mcpServers ?? [])];
-  const docsAdded =
-    !opts.template &&
-    explicitFeatures.some(
-      (f) =>
-        NEEDS_DOCS_MCP.includes(f.split('/')[0] ?? '') ||
-        NEEDS_DOCS_MCP.includes(matchMonocerosFeature(f)?.name ?? ''),
-    ) &&
-    !mcpServers.includes(DOCS_MCP_NAME) &&
-    findMcpConnector(descriptors, DOCS_MCP_NAME) !== undefined;
-  if (docsAdded) mcpServers.push(DOCS_MCP_NAME);
+  const broughtAlong: { server: string; feature: string }[] = [];
+  if (!opts.template) {
+    for (const feature of explicitFeatures) {
+      for (const server of requiredMcpServers(descriptors, feature)) {
+        if (mcpServers.includes(server)) continue;
+        if (!findMcpConnector(descriptors, server)) continue;
+        mcpServers.push(server);
+        broughtAlong.push({ server, feature });
+      }
+    }
+  }
 
   const composed = resolveComposedInit(catalog, descriptors, {
     languages: opts.languages ?? [],
@@ -349,9 +346,9 @@ export async function runInit(opts: RunInitOptions): Promise<RunInitResult> {
     aptPackages: opts.aptPackages ?? [],
     mcpServers,
   });
-  if (docsAdded) {
+  for (const { server, feature } of broughtAlong) {
     logger.info(
-      `Also registered the ${DOCS_MCP_NAME} MCP server: the discovery's technical brief reads the component catalog from it.`,
+      `Also registered the ${server} MCP server, which the ${feature} feature needs.`,
     );
   }
   // Always lean: name + runtimeVersion, plus only the sections the

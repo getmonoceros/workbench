@@ -44,7 +44,7 @@ export const statusCommand = defineCommand({
           '--json covers the whole workbench. Drop the app or service name.',
         );
       }
-      // Routes and Workbook viewers created since the last sync (#155).
+      // Routes and feature processes created since the last sync (#155).
       await catchUpRoutes(args.name);
       const model = await gatherStatus(args.name);
       if (args.json) {

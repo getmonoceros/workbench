@@ -21,7 +21,7 @@ export const checkCommand = defineCommand({
   },
   run({ args }) {
     return dispatch(async () => {
-      // Routes and Workbook viewers created since the last sync (#155).
+      // Routes and feature processes created since the last sync (#155).
       await catchUpRoutes(args.name);
       const report = await runCheck(args.name);
       // A report goes to stdout, so colours drop out when piped.

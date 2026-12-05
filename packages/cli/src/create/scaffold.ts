@@ -2,7 +2,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { componentsRootDir, workbenchCheckoutRoot } from '../config/paths.js';
 import { matchMonocerosFeature } from '../util/ref.js';
-import { hasWorkbookFeature } from '../workbook/provision.js';
+import { FEATURE_BRIEFING_DIR } from '../features/briefing.js';
 import { loadDescriptorCatalogSync } from '../catalog/load-sync.js';
 import { descriptorToFeatureManifest } from '../catalog/generate-manifest.js';
 import {
@@ -19,7 +19,7 @@ import { isWsl, windowsSshPort } from '../devcontainer/ssh-attach.js';
 import { writeOpencodeConfig } from './opencode-config.js';
 import { validateAgentRoles, writeAgentRoles } from './agent-roles.js';
 import { writeDiscovery } from './discovery-atlassian.js';
-import { writeWorkbookSkills } from './workbook-skills.js';
+import { writeFeatureSkillsCleanup } from './feature-skills.js';
 import {
   BUILTIN_LANGUAGES,
   curatedServiceTools,
@@ -2110,6 +2110,18 @@ export function buildPostCreateScript(opts: CreateOptions): string {
       '# `<path>` (e.g. apps/web) is created via `mkdir -p` before the',
       '# clone so the parent directories exist.',
       'mkdir -p projects',
+      '',
+      '# Per-feature post-clone hooks (ADR 0074): a feature may drop a script',
+      '# into /usr/local/share/monoceros/post-clone.d/ that does something with',
+      '# each cloned repository, given its path. Run for every repository on',
+      '# every apply, so the hooks are idempotent; a failing one only warns.',
+      'run_post_clone() {',
+      '  [ -d "$1/.git" ] || return 0',
+      '  for hook in /usr/local/share/monoceros/post-clone.d/*.sh; do',
+      '    [ -f "$hook" ] || continue',
+      '    bash "$hook" "$PWD/$1" || echo "  ! post-clone hook failed: $(basename "$hook") for $1" >&2',
+      '  done',
+      '}',
     );
     for (const repo of opts.repos) {
       // For nested paths (`apps/web`), make sure the parent dir
@@ -2160,23 +2172,30 @@ export function buildPostCreateScript(opts: CreateOptions): string {
           `fi`,
         );
       }
-      // The Workbook (#158): a repository that carries the orphan branch
-      // `workbook` gets it checked out as `.workbook/`, a worktree created
-      // here in the container, so the viewer finds it on the same apply.
-      // Plain `git worktree add`: `--relative-paths` would rewrite the whole
-      // repository's format for any git older than 2.48. Outside the clone
-      // guard, so a branch pushed later is picked up by the next apply.
-      if (hasWorkbookFeature(opts.features)) {
-        const repoDir = `projects/${repo.path}`;
-        lines.push(
-          `if [ -d "${repoDir}/.git" ] && [ ! -e "${repoDir}/.workbook" ] && git -C "${repoDir}" rev-parse -q --verify refs/remotes/origin/workbook >/dev/null; then`,
-          `  echo "→ Checking out the Workbook of ${repo.path} into ${repoDir}/.workbook"`,
-          `  git -C "${repoDir}" worktree add .workbook workbook || echo "⚠ Could not check out the workbook branch of ${repo.path}." >&2`,
-          `fi`,
-        );
-      }
+      lines.push(`run_post_clone "projects/${repo.path}"`);
     }
   }
+
+  // Last, so a script sees the clones and what the post-clone hooks made of
+  // them, and after the refresh hooks, so it speaks for the tool version the
+  // builder is about to use.
+  const briefingDir = `/workspaces/${opts.name}/${FEATURE_BRIEFING_DIR}`;
+  lines.push(
+    '',
+    '# Per-feature briefing hooks (ADR 0074): a feature may drop a script into',
+    '# /usr/local/share/monoceros/briefing.d/ that prints what the agent should',
+    '# know about it. Kept in the workspace, where `apply` and every later',
+    '# briefing write put it into .monoceros/conventions.md. A failing script',
+    '# leaves nothing behind and only warns.',
+    `mkdir -p "${briefingDir}"`,
+    `rm -f "${briefingDir}"/*.md 2>/dev/null || true`,
+    'for hook in /usr/local/share/monoceros/briefing.d/*.sh; do',
+    '  [ -f "$hook" ] || continue',
+    `  out="${briefingDir}/$(basename "$hook" .sh).md"`,
+    '  bash "$hook" >"$out.tmp" && mv "$out.tmp" "$out" ||',
+    '    { rm -f "$out.tmp"; echo "  ! briefing hook failed: $(basename "$hook")" >&2; }',
+    'done',
+  );
 
   return lines.join('\n') + '\n';
 }
@@ -2426,6 +2445,11 @@ export async function writeScaffold(
   // without the copilot feature.
   await writeCopilotSettings(targetDir, opts.name, opts.features);
 
+  // Skills a feature's package wrote itself (ADR 0073) outlive the feature in
+  // the persistent skills directories: take out those whose feature left the
+  // yml (ADR 0074). Before the writers below, which put their own back.
+  await writeFeatureSkillsCleanup(targetDir, opts.name, opts);
+
   // The agent-roles feature's roles, skills and permission layer, into the
   // persistent trees of every coding agent present, plus the plans folder and
   // the guard in the workspace. Same apply-time rationale. Runs after the
@@ -2437,10 +2461,6 @@ export async function writeScaffold(
   // of every coding agent present (ADR 0068). Without the feature it only
   // removes what an earlier apply wrote.
   await writeDiscovery(targetDir, opts.name, opts);
-
-  // The workbook feature's skills, which write a project's `.workbook/`, the
-  // same way (#159). Without the feature it only removes what was written.
-  await writeWorkbookSkills(targetDir, opts.name, opts);
 
   // The `mcpServers:` block's servers, merged into each present agent's own
   // config (ADR 0045). Merge and not write: those files belong to the agents.
