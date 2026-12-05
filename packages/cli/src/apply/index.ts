@@ -1430,31 +1430,6 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
         }
       }
 
-      // Restore apps that were running before this apply. The container was
-      // recreated, so every long-running server the builder had up was torn
-      // down with it. `monoceros-ctl reconcile` brings back exactly the set
-      // that was "wanted" (a present-but-now-dead pid file under
-      // `.monoceros/run/`, which survives the recreate on the bind mount),
-      // skipping anything an explicit `monoceros stop` cleared - the same
-      // `unless-stopped` contract the container group already follows (ADR
-      // 0026 / 0028). Gated on the runtime shipping `reconcile`; the host-side
-      // `hasWantedApps` probe keeps it (and its output) out of the common case
-      // where nothing was running. Best-effort: never fails the apply. Output
-      // (▸ app / ✓ target) streams straight through.
-      if (
-        runtimeSupportsAppRestart(createOpts.runtimeVersion) &&
-        (await hasWantedApps(opts.name, home))
-      ) {
-        progressOut.write(`\n  ${dim('restoring apps that were running…')}\n`);
-        try {
-          await runAppCtl(opts.name, ['reconcile']);
-        } catch (err) {
-          (logger.warn ?? logger.info)(
-            `Restoring running apps skipped: ${err instanceof Error ? err.message : String(err)}. Bring them back with \`monoceros start ${opts.name} <app>\`.`,
-          );
-        }
-      }
-
       // Routes and feature processes (#155, ADR 0074), now that the clones
       // and whatever the features' post-clone hooks made of them are in: the
       // processes the `apps.d` scripts declare, and a route per project. The
@@ -1462,6 +1437,9 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
       // present. The briefing is written again afterwards, because it lists
       // the processes and carries what the features' `briefing.d` scripts
       // wrote during post-create.
+      const appsWereRunning =
+        runtimeSupportsAppRestart(createOpts.runtimeVersion) &&
+        (await hasWantedApps(opts.name, home));
       try {
         await syncRoutes({
           name: opts.name,
@@ -1476,6 +1454,33 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
           `Syncing the routes and feature processes skipped: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
+
+      // Restore apps that were running before this apply. The container was
+      // recreated, so every long-running server the builder had up was torn
+      // down with it. `monoceros-ctl reconcile` brings back exactly the set
+      // that was "wanted" (a present-but-now-dead pid file under
+      // `.monoceros/run/`, which survives the recreate on the bind mount),
+      // skipping anything an explicit `monoceros stop` cleared - the same
+      // `unless-stopped` contract the container group already follows (ADR
+      // 0026 / 0028). Gated on the runtime shipping `reconcile`; the host-side
+      // `hasWantedApps` probe keeps it (and its output) out of the common case
+      // where nothing was running. Best-effort: never fails the apply. Output
+      // (▸ app / ✓ target) streams straight through. It runs after the sync:
+      // the sync stops a feature process no feature declares any more and
+      // removes its config, so reconcile does not try to bring it back. What
+      // was running is read before the sync, which starts the feature
+      // processes and would otherwise make a first apply look like a restore.
+      if (appsWereRunning && (await hasWantedApps(opts.name, home))) {
+        progressOut.write(`\n  ${dim('restoring apps that were running…')}\n`);
+        try {
+          await runAppCtl(opts.name, ['reconcile']);
+        } catch (err) {
+          (logger.warn ?? logger.info)(
+            `Restoring running apps skipped: ${err instanceof Error ? err.message : String(err)}. Bring them back with \`monoceros start ${opts.name} <app>\`.`,
+          );
+        }
+      }
+
       try {
         await writeBriefing({
           targetDir,
