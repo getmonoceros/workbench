@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "cliVersion": "1.78.1",
+  "cliVersion": "1.79.0",
   "languages": [
     {
       "name": "dotnet",
