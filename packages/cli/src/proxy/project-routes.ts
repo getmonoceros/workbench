@@ -183,7 +183,7 @@ function reservedClash(
     return {
       project: route.project,
       host,
-      theirs: `port ${route.label} of ${name} (every all-digit name)`,
+      theirs: `port ${route.label} of ${name}, as every all-digit name does`,
     };
   }
   const svc = services.find((s) => s.name === route.label);
@@ -274,7 +274,7 @@ export async function routeTable(
 
 /** One line per collision, naming both sides. */
 export function describeCollision(name: string, c: RouteCollision): string {
-  return `${c.host}: projects/${c.project} of ${name} collides with ${c.theirs}.`;
+  return `projects/${c.project} of ${name} gets no address, because ${c.host} already belongs to ${c.theirs}.`;
 }
 
 /** The `apply` abort: both sides of each collision, and the way out. */
@@ -285,6 +285,6 @@ export function formatRouteCollisions(
   return [
     `Some projects would get an address on the proxy that is already taken:`,
     ...collisions.map((c) => `  ${describeCollision(name, c)}`),
-    `Give the directory another name. For a cloned repository, add it under another path with \`monoceros add-repo ${name} <url> --path <dir>\` and drop the old entry with \`monoceros remove-repo ${name} <url>\`.`,
+    `Rename the directory. For a cloned repository, add it under another path with \`monoceros add-repo ${name} <url> --path <dir>\` and drop the old entry with \`monoceros remove-repo ${name} <url>\`.`,
   ].join('\n');
 }

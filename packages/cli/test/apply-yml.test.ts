@@ -483,7 +483,7 @@ describe('runApply', () => {
     }).catch((e: unknown) => e as Error);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toContain(
-      `clash-${project}.localhost: projects/${project} of clash collides with ${theirs}`,
+      `projects/${project} of clash gets no address, because clash-${project}.localhost already belongs to ${theirs}`,
     );
     expect((err as Error).message).toContain('--path <dir>');
   });

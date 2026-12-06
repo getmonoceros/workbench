@@ -764,7 +764,7 @@ async function tryCloneInRunningContainer(
   script.push(
     `for hook in /usr/local/share/monoceros/post-clone.d/*.sh; do`,
     `  [ -f "$hook" ] || continue`,
-    `  bash "$hook" "$PWD/${targetRel}" || echo "[add-repo] post-clone hook failed: $(basename "$hook")" >&2`,
+    `  bash "$hook" "$PWD/${targetRel}" || echo "[add-repo] The post-clone hook of the $(basename "$hook" .sh) feature failed for ${targetRel}; its output above shows why." >&2`,
     `done`,
   );
   const execFn = input.containerExec ?? realContainerExec;

@@ -140,7 +140,7 @@ export async function syncRoutes(
     const r = await exec(id, ['monoceros-ctl', ...args]);
     if (r.exitCode !== 0) {
       throw new Error(
-        `monoceros-ctl ${args.join(' ')} exited ${r.exitCode}${r.stderr?.trim() ? `: ${r.stderr.trim()}` : ''}`,
+        `\`monoceros-ctl ${args.join(' ')}\` failed in the container with exit code ${r.exitCode}${r.stderr?.trim() ? `: ${r.stderr.trim()}` : '.'}`,
       );
     }
   };
@@ -166,7 +166,7 @@ export async function syncRoutes(
           appsScript(`/workspaces/${name}`),
         ]);
         const apps = parseAppsOutput(r.stdout ?? '');
-        for (const problem of apps.problems) log(`apps.d: ${problem}`);
+        for (const problem of apps.problems) log(problem);
         const res = await provisionFeatureProcesses({
           name,
           home,
@@ -225,7 +225,9 @@ export async function syncRoutes(
   }
 
   if (removed.length > 0)
-    log(`Feature processes removed: ${removed.join(', ')}`);
+    log(
+      `Monoceros stopped ${removed.join(', ')}, because no feature declares ${removed.length === 1 ? 'it' : 'them'} any more.`,
+    );
   const started: string[] = [];
   if (id && fresh.length > 0) {
     log('starting the feature processes…');

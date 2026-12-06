@@ -56,7 +56,7 @@ export const listAppsCommand = defineCommand({
       }
       // A project whose address is taken has no route (#155); say which.
       for (const c of (await routeTable(args.name)).collisions) {
-        consola.warn(`No route: ${describeCollision(args.name, c)}`);
+        consola.warn(describeCollision(args.name, c));
       }
       process.exit(0);
     } catch (err) {

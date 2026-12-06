@@ -4,6 +4,8 @@ import { containerDir } from '../config/paths.js';
 import { listApps, readLaunchConfig } from '../config/launch-config.js';
 import {
   MANAGED_APPS_DIR,
+  MANAGED_PORT_MAX,
+  MANAGED_PORT_MIN,
   listManagedApps,
   lowestFreeManagedPort,
   managedLaunchConfigPath,
@@ -76,23 +78,34 @@ export function parseAppsOutput(stdout: string): AppsOutput {
     const feature = raw.slice(0, tab);
     const body = raw.slice(tab + 1).trim();
     if (body === '!') {
-      if (!out.failed.includes(feature)) out.failed.push(feature);
+      if (!out.failed.includes(feature)) {
+        out.failed.push(feature);
+        out.problems.push(
+          `The apps hook of the ${feature} feature failed, so Monoceros keeps its processes as they are.`,
+        );
+      }
       continue;
     }
     let decl: unknown;
     try {
       decl = JSON.parse(body);
     } catch {
-      out.problems.push(`${feature}: not a JSON object: ${body}`);
+      out.problems.push(
+        `The ${feature} feature declared a process that is not JSON, so Monoceros skips it: ${body}`,
+      );
       continue;
     }
     const p = toProcess(feature, decl);
     if (typeof p === 'string') {
-      out.problems.push(`${feature}: ${p}`);
+      out.problems.push(
+        `The ${feature} feature declared a process Monoceros cannot run: ${p}.`,
+      );
       continue;
     }
     if (seen.has(p.name)) {
-      out.problems.push(`${feature}: ${p.name} is declared twice`);
+      out.problems.push(
+        `The ${feature} feature declared ${p.name} twice; Monoceros runs it once.`,
+      );
       continue;
     }
     seen.add(p.name);
@@ -103,29 +116,29 @@ export function parseAppsOutput(stdout: string): AppsOutput {
 
 function toProcess(feature: string, decl: unknown): FeatureProcess | string {
   if (typeof decl !== 'object' || decl === null || Array.isArray(decl)) {
-    return 'a declaration must be a JSON object';
+    return 'the declaration is not a JSON object';
   }
   const d = decl as Record<string, unknown>;
   const name = d.name;
   if (typeof name !== 'string' || !APP_NAME_RE.test(name)) {
-    return `name must be lowercase letters, digits and hyphens, got ${JSON.stringify(name)}`;
+    return `its name ${JSON.stringify(name)} may only contain lowercase letters, digits and hyphens`;
   }
   if (!name.startsWith(`${feature}-`)) {
-    return `${name} must start with ${feature}-`;
+    return `its name ${name} does not start with ${feature}-`;
   }
   if (typeof d.command !== 'string' || d.command.trim() === '') {
     return `${name} has no command`;
   }
   if (d.cwd !== undefined && typeof d.cwd !== 'string') {
-    return `${name}: cwd must be a string`;
+    return `the cwd of ${name} is not a string`;
   }
   const env: Record<string, string> = {};
   if (d.env !== undefined) {
     if (typeof d.env !== 'object' || d.env === null || Array.isArray(d.env)) {
-      return `${name}: env must be an object of strings`;
+      return `the env of ${name} is not an object of strings`;
     }
     for (const [k, v] of Object.entries(d.env)) {
-      if (typeof v !== 'string') return `${name}: env.${k} must be a string`;
+      if (typeof v !== 'string') return `env.${k} of ${name} is not a string`;
       env[k] = v;
     }
   }
@@ -221,7 +234,7 @@ export async function provisionFeatureProcesses(
       port = lowestFreeManagedPort(taken);
       if (port === undefined) {
         throw new Error(
-          `No free port left for ${app} of the ${p.feature} feature: the managed range is full.`,
+          `Monoceros has no free port left for ${app} of the ${p.feature} feature: all ports from ${MANAGED_PORT_MIN} to ${MANAGED_PORT_MAX} are taken by other feature processes.`,
         );
       }
       taken.add(port);

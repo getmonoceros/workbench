@@ -2119,7 +2119,7 @@ export function buildPostCreateScript(opts: CreateOptions): string {
       '  [ -d "$1/.git" ] || return 0',
       '  for hook in /usr/local/share/monoceros/post-clone.d/*.sh; do',
       '    [ -f "$hook" ] || continue',
-      '    bash "$hook" "$PWD/$1" || echo "  ! post-clone hook failed: $(basename "$hook") for $1" >&2',
+      '    bash "$hook" "$PWD/$1" || echo "  ! The post-clone hook of the $(basename "$hook" .sh) feature failed for $1; its output above shows why." >&2',
       '  done',
       '}',
     );
@@ -2193,7 +2193,7 @@ export function buildPostCreateScript(opts: CreateOptions): string {
     '  [ -f "$hook" ] || continue',
     `  out="${briefingDir}/$(basename "$hook" .sh).md"`,
     '  bash "$hook" >"$out.tmp" && mv "$out.tmp" "$out" ||',
-    '    { rm -f "$out.tmp"; echo "  ! briefing hook failed: $(basename "$hook")" >&2; }',
+    '    { rm -f "$out.tmp"; echo "  ! The briefing hook of the $(basename "$hook" .sh) feature failed, so its rules are missing from .monoceros/conventions.md." >&2; }',
     'done',
   );
 

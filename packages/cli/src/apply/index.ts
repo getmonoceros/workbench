@@ -1001,7 +1001,7 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
       hostPort: machine.hostPort,
     });
   } catch (err) {
-    const msg = `briefing files not written: ${err instanceof Error ? err.message : String(err)}`;
+    const msg = `Monoceros could not write the briefing files (AGENTS.md, CLAUDE.md, .monoceros/conventions.md): ${err instanceof Error ? err.message : String(err)}`;
     (logger.warn ?? logger.info)(msg);
   }
 
@@ -1451,7 +1451,7 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
         });
       } catch (err) {
         (logger.warn ?? logger.info)(
-          `Syncing the routes and feature processes skipped: ${err instanceof Error ? err.message : String(err)}`,
+          `Monoceros could not start the feature processes or update the project addresses: ${err instanceof Error ? err.message : String(err)} Fix the cause and run \`monoceros apply ${opts.name}\` again.`,
         );
       }
 
@@ -1490,7 +1490,7 @@ export async function runApply(opts: RunApplyOptions): Promise<RunApplyResult> {
         });
       } catch (err) {
         (logger.warn ?? logger.info)(
-          `briefing files not written: ${err instanceof Error ? err.message : String(err)}`,
+          `Monoceros could not write the briefing files (AGENTS.md, CLAUDE.md, .monoceros/conventions.md): ${err instanceof Error ? err.message : String(err)}`,
         );
       }
 

@@ -283,8 +283,8 @@ async function checkRouteCollisions(
   return collisions.map((c) => ({
     rule: 'routes' as const,
     where: `projects/${c.project}`,
-    what: `Wants ${c.host}, which belongs to ${c.theirs}, so it has no route.`,
-    fix: `Give the directory another name; for a cloned repository, \`monoceros add-repo ${name} <url> --path <dir>\`.`,
+    what: `This project gets no address, because ${c.host} already belongs to ${c.theirs}.`,
+    fix: `Rename the directory. For a cloned repository, add it under another path with \`monoceros add-repo ${name} <url> --path <dir>\`.`,
   }));
 }
 

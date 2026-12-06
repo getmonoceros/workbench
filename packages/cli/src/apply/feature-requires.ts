@@ -59,7 +59,7 @@ export function unmetFeatureRequirements(input: RequirementInput): string[] {
       compareRuntimeVersions(input.runtimeVersion, req.runtime) < 0
     ) {
       out.push(
-        `The ${feature} feature needs runtime ${req.runtime} or newer, this workbench pins ${input.runtimeVersion}. ` +
+        `The ${feature} feature needs runtime ${req.runtime} or newer, but this workbench pins ${input.runtimeVersion}. ` +
           `Run \`monoceros upgrade ${input.name}\`, then apply again.`,
       );
     }
@@ -67,12 +67,12 @@ export function unmetFeatureRequirements(input: RequirementInput): string[] {
       const version = languageVersion(lang, input.languages);
       if (version === null) {
         out.push(
-          `The ${feature} feature needs ${lang} ${range}, and this workbench has no ${lang}. ` +
+          `The ${feature} feature needs ${lang} ${range}, but this workbench has no ${lang}. ` +
             `Add it with \`monoceros add-language ${input.name} ${lang}\`, then apply again.`,
         );
       } else if (version !== undefined && !satisfies(version, range)) {
         out.push(
-          `The ${feature} feature needs ${lang} ${range}, this workbench has ${lang}:${version}. ` +
+          `The ${feature} feature needs ${lang} ${range}, but this workbench has ${lang}:${version}. ` +
             `Pin a version that fits with \`monoceros add-language ${input.name} ${lang}:<version>\`, then apply again.`,
         );
       }

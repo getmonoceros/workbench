@@ -137,7 +137,7 @@ target_url() { # <app> <port>
 require_launch() {
   local app="$1" file
   file="$(launch_json "$app")"
-  [ -f "$file" ] || die "no launch config for '$app' (expected projects/$app/.monoceros/launch.json or .monoceros/apps/$app/launch.json)"
+  [ -f "$file" ] || die "'$app' has no launch config: neither projects/$app/.monoceros/launch.json nor .monoceros/apps/$app/launch.json exists."
   printf '%s\n' "$file"
 }
 

@@ -353,8 +353,8 @@ describe('runCheck', () => {
       {
         rule: 'routes',
         where: 'projects/shop',
-        what: 'Wants acme-shop.localhost, which belongs to the workbench acme-shop, so it has no route.',
-        fix: 'Give the directory another name; for a cloned repository, `monoceros add-repo acme <url> --path <dir>`.',
+        what: 'This project gets no address, because acme-shop.localhost already belongs to the workbench acme-shop.',
+        fix: 'Rename the directory. For a cloned repository, add it under another path with `monoceros add-repo acme <url> --path <dir>`.',
       },
     ]);
   });

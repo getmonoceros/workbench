@@ -168,7 +168,7 @@ describe('route collisions (#155)', () => {
     );
     const { collisions } = await routeTable('acme', home);
     expect(collisions.map((c) => [c.project, c.theirs])).toEqual([
-      ['8080', 'port 8080 of acme (every all-digit name)'],
+      ['8080', 'port 8080 of acme, as every all-digit name does'],
       ['notes-x', 'notes-x of acme'],
     ]);
   });
@@ -216,7 +216,7 @@ describe('route collisions (#155)', () => {
       },
     ]);
     expect(msg).toContain(
-      'acme-shop.localhost: projects/shop of acme collides with the workbench acme-shop.',
+      'projects/shop of acme gets no address, because acme-shop.localhost already belongs to the workbench acme-shop.',
     );
     expect(msg).toContain('monoceros add-repo acme <url> --path <dir>');
   });

@@ -111,7 +111,14 @@ describe('apps.d output', () => {
     );
     expect(out.failed).toEqual(['notes']);
     expect(out.wanted.map((w) => w.name)).toEqual(['notes-a']);
-    expect(out.problems).toHaveLength(5);
+    expect(out.problems).toEqual([
+      'The apps hook of the notes feature failed, so Monoceros keeps its processes as they are.',
+      'The notes feature declared a process Monoceros cannot run: its name other-x does not start with notes-.',
+      'The notes feature declared a process Monoceros cannot run: its name "notes-Bad" may only contain lowercase letters, digits and hyphens.',
+      'The notes feature declared a process Monoceros cannot run: notes-x has no command.',
+      'The notes feature declared a process that is not JSON, so Monoceros skips it: not json',
+      'The notes feature declared notes-a twice; Monoceros runs it once.',
+    ]);
   });
 
   it('runs every script from the workspace and prefixes its lines', () => {
@@ -387,7 +394,9 @@ describe('post-clone.d and briefing.d in post-create.sh (ADR 0074)', () => {
         { cwd: ws, encoding: 'utf8' },
       );
       expect(r.status).toBe(0);
-      expect(r.stderr).toContain('post-clone hook failed: a.sh');
+      expect(r.stderr).toContain(
+        'The post-clone hook of the a feature failed for',
+      );
       expect(readFileSync(path.join(ws, 'seen'), 'utf8')).toBe(
         `a:${ws}/projects/shop\nb:${ws}/projects/shop\n`,
       );

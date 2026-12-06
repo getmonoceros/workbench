@@ -37,7 +37,7 @@ FEATURE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NODE_BIN="$(runuser -u node -- bash -lc 'command -v node' 2>/dev/null || true)"
 [ -n "${NODE_BIN}" ] || NODE_BIN="$(command -v node || true)"
 if [ -z "${NODE_BIN}" ]; then
-  echo "[workbook] ERROR: no Node.js in this image; the Workbook needs one" >&2
+  echo "[workbook] ERROR: This workbench has no Node.js, and the Workbook needs it. Add it with \`monoceros add-language <name> node\`, then apply again." >&2
   exit 1
 fi
 NODE_DIR="$(dirname "${NODE_BIN}")"
@@ -54,7 +54,7 @@ fi
 
 echo "[workbook] installing ${SPEC} (as root, under ${PREFIX})"
 if ! npm install -g --prefix "${PREFIX}" --no-audit --no-fund "${SPEC}"; then
-  echo "[workbook] ERROR: could not install ${SPEC} (source: ${SOURCE}); npm's output above names the cause." >&2
+  echo "[workbook] ERROR: npm could not install ${SPEC}. The npm output above shows why." >&2
   exit 1
 fi
 chown -R root:root "${PKG_DIR}"
@@ -69,12 +69,12 @@ if [ -n "${RANGE}" ] && ! node -e "
   const semver = require('${NPM_DIR}/node_modules/semver');
   process.exit(semver.satisfies(process.version, process.argv[1]) ? 0 : 1);
 " "${RANGE}"; then
-  echo "[workbook] ERROR: the Workbook needs Node ${RANGE}, this workbench has $(node --version). Pin a newer one with \`monoceros add-language <name> node:<major>\`." >&2
+  echo "[workbook] ERROR: The Workbook needs Node ${RANGE}, but this workbench has $(node --version). Pin a newer one with \`monoceros add-language <name> node:<major>\`." >&2
   exit 1
 fi
 
 command -v monoceros-workbook >/dev/null 2>&1 || {
-  echo "[workbook] ERROR: install completed but \`monoceros-workbook\` is not on PATH" >&2
+  echo "[workbook] ERROR: npm installed the Workbook, but its \`monoceros-workbook\` command is not on the PATH." >&2
   exit 1
 }
 
@@ -118,7 +118,7 @@ refresh() {
 
   latest="$(npm view "${PKG}" version 2>/dev/null)"
   if [ -z "${latest}" ]; then
-    note "workbook: could not check npm, keeping ${installed:-the version from the image}"
+    note "workbook: could not reach the npm registry, keeping ${installed:-the version from the image}"
     return 0
   fi
   if [ "${latest}" = "${installed}" ]; then
@@ -130,7 +130,7 @@ refresh() {
     sudo chmod -R go-w "${PKG_DIR}" 2>/dev/null
     note "workbook ${latest} (updated from ${installed:-unknown})"
   else
-    note "workbook: could not install ${latest}, keeping ${installed:-the version from the image}"
+    note "workbook: update to ${latest} failed, keeping ${installed:-the version from the image}"
   fi
 }
 refresh
@@ -139,7 +139,7 @@ if [ -f "${PKG_DIR}/bin/install-skills.mjs" ]; then
   if out="$(node "${PKG_DIR}/bin/install-skills.mjs" 2>&1)"; then
     note "${out}"
   else
-    note "workbook skills: could not write them (${out})"
+    note "${out}"
   fi
 fi
 HOOK
@@ -162,4 +162,4 @@ HOOK
   chmod 0755 "${SHARE}/${hook}.d/workbook.sh"
 done
 
-echo "[workbook] installed $(node -p "require('${PKG_DIR}/package.json').version") (${SOURCE}); apply starts one Workbook app per Workbook"
+echo "[workbook] Installed the Workbook $(node -p "require('${PKG_DIR}/package.json').version") from ${SOURCE}. apply starts one Workbook app per Workbook."
