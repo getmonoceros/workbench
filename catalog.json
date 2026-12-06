@@ -602,7 +602,7 @@
     {
       "name": "workbook",
       "displayName": "Workbook",
-      "description": "Product discovery as plain files in your own Git: every `.workbook/` in a project gets its own viewer in the browser, with status, board, comments and sync.",
+      "description": "Product discovery as plain files in your own Git: every `.workbook/` in a project gets its own Workbook app in the browser, with status, board, comments and sync.",
       "options": [],
       "presets": []
     }

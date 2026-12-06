@@ -2,16 +2,16 @@ id: workbook
 name: workbook
 category: feature
 displayName: Workbook
-description: 'Product discovery as plain files in your own Git: every `.workbook/` in a project gets its own viewer in the browser, with status, board, comments and sync.'
+description: 'Product discovery as plain files in your own Git: every `.workbook/` in a project gets its own Workbook app in the browser, with status, board, comments and sync.'
 feature:
   version: 1.0.0
   # Installs a global npm package and checks it against `node --version`, so
   # it has to run after the node feature: otherwise it sees the Node the
   # runtime image ships, which a pinned `node:<major>` then replaces.
   installsAfter: [ghcr.io/devcontainers/features/node]
-  # The viewers run as Monoceros-managed processes under
+  # The Workbook apps run as Monoceros-managed processes under
   # .monoceros/apps/ (ADR 0069), which the runtime knows from 1.12.0 on.
-  # The viewer's own `engines` range; install.sh checks the real Node too.
+  # The Workbook's own `engines` range; install.sh checks the real Node too.
   requires:
     runtime: 1.12.0
     languages:
@@ -19,4 +19,4 @@ feature:
     # The technical brief skill reads the component catalog from it.
     mcpServers: [monoceros-docs]
 briefing:
-  - text: "Workbook (`workbook`) - product discovery (brief, personas, journeys, domain model, stories, tasks) stored as markdown and YAML in a project's `.workbook/`, each with its own viewer. The Workbook rules are in `.monoceros/conventions.md`."
+  - text: "Workbook (`workbook`) - product discovery (brief, personas, journeys, domain model, stories, tasks) stored as markdown and YAML in a project's `.workbook/`, each with its own Workbook app. The Workbook rules are in `.monoceros/conventions.md`."

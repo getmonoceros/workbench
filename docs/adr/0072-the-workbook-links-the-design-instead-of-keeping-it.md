@@ -51,7 +51,7 @@ way and stops when it cannot. Nothing ever flows from the Workbook back into the
 tool.
 
 A prototype from a tool without a reader is the one exception: an unpacked
-static export under `prototypes/<name>/`, served by the viewer, which reloads it
+static export under `prototypes/<name>/`, served by the Workbook app, which reloads it
 when its files change.
 
 ## Consequences

@@ -15,7 +15,7 @@
 The `workbook` feature has state worth seeing in `monoceros status` (is each
 Workbook in sync, how many changes wait) and problems worth reporting in
 `monoceros check` (a `workbook` branch that is not checked out, a file the
-viewer cannot read). Teaching both commands about Workbooks would put one
+Workbook app cannot read). Teaching both commands about Workbooks would put one
 feature's knowledge into the core, and the next feature would need the same.
 
 ## Decision
@@ -39,9 +39,9 @@ the yml has a feature or a managed process exists.
 state) in `status`, and a managed process that should run but does not in
 `check`.
 
-**For the Workbook**, `status.d` asks each viewer for its sync state
+**For the Workbook**, `status.d` asks each Workbook app for its sync state
 (`GET /api/sync`), and `check.d` reports `origin/workbook` not checked out
-(#158) and the files the viewer leaves out (`GET /api/broken`).
+(#158) and the files the Workbook app leaves out (`GET /api/broken`).
 
 ## Consequences
 

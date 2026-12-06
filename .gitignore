@@ -43,7 +43,7 @@ packages/cli/bundled-components/
 # committed.
 components/features/*/devcontainer-feature.json
 
-# A local build of the Workbook viewer (`npm pack` in the viewer repository),
+# A local build of the Workbook (`npm pack` in the Workbook repository),
 # installed by the workbook feature instead of the npm release. Dev only.
 components/features/workbook/getmonoceros-workbook-*.tgz
 

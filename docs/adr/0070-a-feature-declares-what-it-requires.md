@@ -11,8 +11,8 @@
 
 A feature can depend on the workbench around it. The `workbook` feature needs
 a runtime whose `monoceros-ctl` knows managed processes, and a Node that fits
-the viewer's `engines` range. Without a check it installs and then fails
-inside the container: the viewer does not start, or the build breaks on a
+the Workbook's `engines` range. Without a check it installs and then fails
+inside the container: the Workbook app does not start, or the build breaks on a
 Node that a later `add-language` pinned too old, and the cause is far from
 where it shows.
 

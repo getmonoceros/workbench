@@ -14,7 +14,7 @@
 
 The CLI knows the `workbook` feature by name. It finds every `.workbook/`,
 writes one managed launch config per Workbook with its environment, checks out
-the `workbook` branch after a clone, lists the viewers in `AGENTS.md`, carries
+the `workbook` branch after a clone, lists the Workbook apps in `AGENTS.md`, carries
 the Workbook rules in `conventions.md`, reserves the `workbook-*` route names,
 brings the docs MCP server along and removes the Workbook skills when the
 feature leaves. Every change to any of that waits for a CLI release, although
@@ -68,7 +68,7 @@ Next to `refresh.d`, `post-create.d`, `notes.d`, `status.d` and `check.d`:
   is missing. This replaces the CLI's list of features that need the docs
   server.
 
-**For the Workbook** the package answers `apps.d` (one viewer per
+**For the Workbook** the package answers `apps.d` (one Workbook app per
 `.workbook/`, with `WORKBOOK_DIR` and `WORKBOOK_ME` from the repository's git
 identity), `post-clone.d` (check out the `workbook` branch), `briefing.d` (the
 Workbook rules), `status.d` and `check.d`. Its tests move to its repository.

@@ -14,15 +14,15 @@
 
 ## Context
 
-The `workbook` feature runs one viewer per Workbook, a server that has to be
+The `workbook` feature runs one Workbook app per Workbook, a server that has to be
 up whenever the workbench is. `monoceros-ctl` already keeps servers up: it
 starts, stops, lists and reconciles the apps it finds at
 `projects/**/.monoceros/launch.json`, and brings them back after an `apply`
 or a container restart.
 
-The proof of concept (#161) ran the viewer exactly that way, as an app in
+The proof of concept (#161) ran the Workbook app exactly that way, as an app in
 `projects/workbook-viewer/`. That does not carry over to a feature. A folder
-appears in the builder's project space, anyone can change the viewer there,
+appears in the builder's project space, anyone can change the Workbook there,
 and `projects/` is the bind mount, so it shows up prominently on the host.
 
 ## Decision
@@ -37,7 +37,7 @@ lives in the image, not in the workspace. `list --json` marks each target with
 
 **Only `apply` writes these configs, for a feature.** For the `workbook`
 feature that is one app `workbook-<project>` per `.workbook/` found, whose
-command is the viewer installed in the image (root-owned under
+command is the Workbook installed in the image (root-owned under
 `/usr/local/lib/node_modules`). `apply` removes the config of a Workbook that
 is gone, and every one when the feature is removed; the Workbooks themselves
 stay untouched.
@@ -64,6 +64,6 @@ Neither knows what the process is.
   back after a restart with the machinery the apps already use.
 - The runtime ships this from 1.12.0 on; the `workbook` feature requires it
   ([ADR 0070](0070-a-feature-declares-what-it-requires.md)).
-- A Workbook created after `apply` gets its viewer from the host-side daemon of
+- A Workbook created after `apply` gets its Workbook app from the host-side daemon of
   #155, which writes the same config and starts it. Until then, the next
   `apply` does.
