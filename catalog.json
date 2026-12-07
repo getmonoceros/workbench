@@ -688,38 +688,12 @@
   "templates": [
     {
       "name": "agent-github",
-      "description": "What is in here: Claude Code with the three build roles, and the GitHub CLI they read issues and open pull requests with. No stack: the languages and services your project needs go in with `monoceros add-*`, and a repo added with `monoceros add-repo` brings its own provider CLI along.",
+      "description": "What is in here: the three build roles, and the GitHub CLI they read issues and open pull requests with. `init` asks which coding agent they run in. No stack: the languages and services your project needs go in with `monoceros add-*`, and a repo added with `monoceros add-repo` brings its own provider CLI along.",
       "languages": [],
       "services": [],
       "features": [
         {
-          "name": "claude",
-          "options": {
-            "permissionMode": "auto"
-          }
-        },
-        {
-          "name": "agent-roles",
-          "roles": {
-            "planner": {
-              "claude-code": {
-                "model": "${AGENT_ROLES_CLAUDE_PLANNER_MODEL}",
-                "effort": "${AGENT_ROLES_CLAUDE_PLANNER_EFFORT}"
-              }
-            },
-            "developer": {
-              "claude-code": {
-                "model": "${AGENT_ROLES_CLAUDE_DEVELOPER_MODEL}",
-                "effort": "${AGENT_ROLES_CLAUDE_DEVELOPER_EFFORT}"
-              }
-            },
-            "reviewer": {
-              "claude-code": {
-                "model": "${AGENT_ROLES_CLAUDE_REVIEWER_MODEL}",
-                "effort": "${AGENT_ROLES_CLAUDE_REVIEWER_EFFORT}"
-              }
-            }
-          }
+          "name": "agent-roles"
         },
         {
           "name": "github"
@@ -733,41 +707,15 @@
     },
     {
       "name": "discovery-atlassian",
-      "description": "What is in here: Claude Code, the discovery skills, the three build roles, the Atlassian CLI the skills and roles read Jira and Confluence with, and the Monoceros docs the technical brief reads the catalog from. That is enough to run the discovery from an idea to a cut backlog. The discovery and the roles serve OpenCode and Copilot too: add either with `monoceros add-feature`. The stack the product itself needs (languages, services, repositories) is not here yet: the technical brief decides it, and `monoceros add-*` puts it in afterwards.",
+      "description": "What is in here: the discovery skills, the three build roles, the Atlassian CLI the skills and roles read Jira and Confluence with, and the Monoceros docs the technical brief reads the catalog from. That is enough to run the discovery from an idea to a cut backlog. `init` asks which coding agent it runs in: Claude Code, OpenCode or Copilot. The stack the product itself needs (languages, services, repositories) is not here yet: the technical brief decides it, and `monoceros add-*` puts it in afterwards.",
       "languages": [],
       "services": [],
       "features": [
         {
-          "name": "claude",
-          "options": {
-            "permissionMode": "auto"
-          }
-        },
-        {
           "name": "discovery-atlassian"
         },
         {
-          "name": "agent-roles",
-          "roles": {
-            "planner": {
-              "claude-code": {
-                "model": "${AGENT_ROLES_CLAUDE_PLANNER_MODEL}",
-                "effort": "${AGENT_ROLES_CLAUDE_PLANNER_EFFORT}"
-              }
-            },
-            "developer": {
-              "claude-code": {
-                "model": "${AGENT_ROLES_CLAUDE_DEVELOPER_MODEL}",
-                "effort": "${AGENT_ROLES_CLAUDE_DEVELOPER_EFFORT}"
-              }
-            },
-            "reviewer": {
-              "claude-code": {
-                "model": "${AGENT_ROLES_CLAUDE_REVIEWER_MODEL}",
-                "effort": "${AGENT_ROLES_CLAUDE_REVIEWER_EFFORT}"
-              }
-            }
-          }
+          "name": "agent-roles"
         },
         {
           "name": "atlassian",
@@ -787,22 +735,33 @@
       "installUrls": []
     },
     {
+      "name": "discovery-workbook",
+      "description": "What is in here: the Workbook, which keeps the discovery as plain files in the project's own Git and shows it in the Workbook app, and the Monoceros docs the technical brief reads the catalog from. That is enough to work an idea into a brief, personas, journeys, a domain model, a design, a technical brief and the stories and tasks to build. `init` asks which coding agent it runs in. Everything else comes from the technical brief: the stack, the repository's host and the build roles go in with `monoceros add-*` once it has decided them.",
+      "languages": [],
+      "services": [],
+      "features": [
+        {
+          "name": "workbook"
+        }
+      ],
+      "mcpServers": [
+        "monoceros-docs"
+      ],
+      "repos": [],
+      "ports": [],
+      "aptPackages": [],
+      "installUrls": []
+    },
+    {
       "name": "go-service",
-      "description": "What is in here: a Go service with Postgres behind it, plus Claude Code. Deliberately small. Add what this service actually needs with `monoceros add-*`, and a repo added with `monoceros add-repo` brings its provider's CLI along.",
+      "description": "What is in here: a Go service with Postgres behind it. `init` asks which coding agent works on it. Deliberately small. Add what this service actually needs with `monoceros add-*`, and a repo added with `monoceros add-repo` brings its provider's CLI along.",
       "languages": [
         "go:latest"
       ],
       "services": [
         "postgres@1"
       ],
-      "features": [
-        {
-          "name": "claude",
-          "options": {
-            "permissionMode": "auto"
-          }
-        }
-      ],
+      "features": [],
       "mcpServers": [],
       "repos": [],
       "ports": [],
@@ -811,7 +770,7 @@
     },
     {
       "name": "web-app",
-      "description": "What is in here: a web application with a Node front end, a Java back end, Postgres behind it and Keycloak for the logins, plus Claude Code. Every part is a starting point: swap a language, drop a service, or add your repo with `monoceros add-repo`, which brings its provider's CLI along.",
+      "description": "What is in here: a web application with a Node front end, a Java back end, Postgres behind it and Keycloak for the logins. `init` asks which coding agent works on it. Every part is a starting point: swap a language, drop a service, or add your repo with `monoceros add-repo`, which brings its provider's CLI along.",
       "languages": [
         "node:22",
         "java:latest"
@@ -820,14 +779,7 @@
         "postgres@1",
         "keycloak@1"
       ],
-      "features": [
-        {
-          "name": "claude",
-          "options": {
-            "permissionMode": "auto"
-          }
-        }
-      ],
+      "features": [],
       "mcpServers": [],
       "repos": [],
       "ports": [],

@@ -509,6 +509,13 @@ export const FeatureBlockSchema = z.object({
       mcpServers: z.array(z.string().min(1)).optional(),
     })
     .optional(),
+  /**
+   * The feature is a coding agent (Claude Code, OpenCode, Copilot). `init`
+   * offers every marked feature when the yml it wrote has none, so a template
+   * can leave the agent to the builder. Catalog/CLI-side only, like
+   * `requires`.
+   */
+  codingAgent: z.boolean().optional(),
 });
 export type FeatureBlock = z.infer<typeof FeatureBlockSchema>;
 

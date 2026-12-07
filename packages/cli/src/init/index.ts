@@ -57,6 +57,13 @@ import { replacementFor, retiredNotice } from '../util/retired-features.js';
 import { noAgentHint, rolesWithoutAgent } from '../create/agent-roles.js';
 import { requiredMcpServers } from '../features/required-mcp.js';
 import {
+  askCodingAgents,
+  codingAgentChoices,
+  hasCodingAgent,
+  noCodingAgentHint,
+  type CodingAgentChoice,
+} from './agent-prompt.js';
+import {
   collectEnvPromptCandidates,
   collectMcpEnvPromptCandidates,
   promptAndWriteEnvValues,
@@ -159,6 +166,10 @@ export interface RunInitOptions {
   templatesDir?: string;
   /** Force the env prompt on or off, bypassing the TTY check. Tests only. */
   promptEnv?: boolean;
+  /** Force the coding agent question on or off, bypassing the TTY check. Tests only. */
+  promptAgent?: boolean;
+  /** Injected answer source for the coding agent question. Tests only. */
+  askAgents?: (choices: readonly CodingAgentChoice[]) => Promise<string[]>;
   /** Injected answer source for the env prompt. Tests only. */
   askEnvValue?: (candidate: {
     envVar: string;
@@ -382,9 +393,11 @@ export async function runInit(opts: RunInitOptions): Promise<RunInitResult> {
   // flags, and the two combined: by now they are all just entries in the same
   // file.
   const envExisted = existsSync(containerEnvPath(opts.name, home));
+  const agentChoices = codingAgentChoices(descriptors);
   let finalConfig: Awaited<ReturnType<typeof readConfig>>;
   try {
     if (opts.template) await applyWithFlagsToTemplate(opts, home);
+    await askForCodingAgent(opts, home, dest, agentChoices);
     finalConfig = await readConfig(dest);
   } catch (err) {
     await fs.rm(dest, { force: true });
@@ -489,10 +502,14 @@ export async function runInit(opts: RunInitOptions): Promise<RunInitResult> {
   const ymlRel = prettyPath(dest);
   const envRel = prettyPath(envPath);
   logger.success(`Wrote ${ymlRel} and ${envRel}.`);
-  if (
-    rolesWithoutAgent((finalConfig.config.features ?? []).map((f) => f.ref))
-  ) {
+  const finalRefs = (finalConfig.config.features ?? []).map((f) => f.ref);
+  if (rolesWithoutAgent(finalRefs)) {
     (logger.warn ?? logger.info)(noAgentHint(opts.name));
+  } else if (
+    agentChoices.length > 0 &&
+    !hasCodingAgent(finalRefs, agentChoices)
+  ) {
+    logger.info(noCodingAgentHint(opts.name, agentChoices));
   }
   for (const svc of finalConfig.config.services ?? []) {
     const archWarning = serviceArchitectureWarning(svc.image);
@@ -539,6 +556,45 @@ function collectServiceEnvRefs(value: unknown): string[] {
   };
   walk(value);
   return [...new Set(out)];
+}
+
+// ───── Coding agent ───────────────────────────────────────────────
+
+/**
+ * Ask for the coding agent when the written yml has none, and add the answer
+ * through `runAddFeature`, the path `--with-features` takes, so an agent
+ * chosen here is the same entry as one added by hand, its `roles:` lines in
+ * `agent-roles` included. Runs before the env prompt, which then asks for the
+ * chosen agent's credentials with the rest.
+ *
+ * Read off the file, not off a template setting: a template that leaves the
+ * agent out gets the question, and an agent from the template or from
+ * `--with-features` answers it. Never asked with `--yes` or without a
+ * terminal; init then ends with a hint instead.
+ */
+async function askForCodingAgent(
+  opts: RunInitOptions,
+  home: string,
+  dest: string,
+  choices: readonly CodingAgentChoice[],
+): Promise<void> {
+  if (choices.length === 0) return;
+  if (!(opts.promptAgent ?? shouldPromptForEnv(opts.yes))) return;
+  const { config } = await readConfig(dest);
+  const refs = (config.features ?? []).map((f) => f.ref);
+  if (hasCodingAgent(refs, choices)) return;
+  const picked = opts.askAgents
+    ? await opts.askAgents(choices)
+    : await askCodingAgents(opts.name, choices);
+  for (const ref of picked) {
+    await runAddFeature({
+      name: opts.name,
+      monocerosHome: home,
+      logger: { info: () => {}, success: () => {}, warn: () => {} },
+      yes: true,
+      ref,
+    });
+  }
 }
 
 // ───── Template mode ──────────────────────────────────────────────

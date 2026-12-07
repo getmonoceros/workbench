@@ -458,24 +458,20 @@ describe('init --template', () => {
     },
   );
 
-  it('takes the role models from the env', async () => {
-    for (const template of ['discovery-atlassian', 'agent-github']) {
-      const text = await renderWorkbenchTemplate(template, 'acme');
-      const { config } = parseConfig(text);
-      const roles = (config.features ?? []).find((f) =>
-        f.ref.includes('agent-roles'),
+  it.each(listWorkbenchTemplates())(
+    'leaves the coding agent to init in %s',
+    async (name) => {
+      const { config } = parseConfig(
+        await renderWorkbenchTemplate(name, 'acme'),
       );
-      // References, like a credential: the builder's env decides, and init
-      // asks for what no env file holds.
-      expect(roles?.roles?.planner?.['claude-code']).toEqual({
-        model: '${AGENT_ROLES_CLAUDE_PLANNER_MODEL}',
-        effort: '${AGENT_ROLES_CLAUDE_PLANNER_EFFORT}',
-      });
-      expect(roles?.roles?.reviewer?.['claude-code']?.effort).toBe(
-        '${AGENT_ROLES_CLAUDE_REVIEWER_EFFORT}',
+      // init asks for the agent when the yml has none (#171); a shipped
+      // template that names one would decide it for every team.
+      const agents = (config.features ?? []).filter((f) =>
+        /\/(claude-code|opencode|copilot):/.test(f.ref),
       );
-    }
-  });
+      expect(agents).toEqual([]);
+    },
+  );
 
   it('renders the shipped discovery-atlassian template into a valid config', async () => {
     const text = await renderWorkbenchTemplate('discovery-atlassian', 'acme');
@@ -483,21 +479,183 @@ describe('init --template', () => {
     expect(config.name).toBe('acme');
     const refs = (config.features ?? []).map((f) => f.ref);
     expect(refs).toEqual([
-      'ghcr.io/getmonoceros/monoceros-features/claude-code:1',
       'ghcr.io/getmonoceros/monoceros-features/discovery-atlassian:1',
       'ghcr.io/getmonoceros/monoceros-features/agent-roles:1',
       'ghcr.io/getmonoceros/monoceros-features/atlassian:1',
     ]);
-    // The discovery is a feature now, not a plugin on the claude-code entry.
-    expect(config.features?.[0]?.plugins ?? []).toEqual([]);
     // twg on its own: the lean shape the discovery chain expects.
-    const atlassian = config.features?.[3];
+    const atlassian = config.features?.[2];
     expect(atlassian?.options?.twg).toBe(true);
     expect(atlassian?.options?.rovodev).toBe(false);
     expect(atlassian?.options?.forge).toBe(false);
     // The technical brief reads the catalog from the docs MCP server.
     expect((config.mcpServers ?? []).map((s) => s.name)).toEqual([
       'monoceros-docs',
+    ]);
+  });
+
+  it('renders the shipped discovery-workbook template with the Workbook alone', async () => {
+    const text = await renderWorkbenchTemplate('discovery-workbook', 'acme');
+    const { config } = parseConfig(text);
+    // Minimal on purpose: the technical brief brings the stack, the code host
+    // and the roles once it has decided them.
+    expect((config.features ?? []).map((f) => f.ref)).toEqual([
+      'ghcr.io/getmonoceros/monoceros-features/workbook:1',
+    ]);
+    expect(config.languages ?? []).toEqual([]);
+    expect(config.services ?? []).toEqual([]);
+    expect((config.mcpServers ?? []).map((s) => s.name)).toEqual([
+      'monoceros-docs',
+    ]);
+  });
+});
+
+describe('init coding agent question', () => {
+  let root: string;
+  let monocerosHome: string;
+  let templatesDir: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), 'monoceros-tpl-agent-'));
+    monocerosHome = path.join(root, '.local');
+    templatesDir = path.join(root, 'templates', 'workbenches');
+    await writeTemplate(templatesDir, 'demo');
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const readYml = () =>
+    readFile(path.join(monocerosHome, 'container-configs', 'acme.yml'), 'utf8');
+
+  it('asks when the template has no agent, and adds the answer with its role lines', async () => {
+    let offered: string[] = [];
+    const asked: string[] = [];
+    await runInit({
+      name: 'acme',
+      template: 'agent-github',
+      monocerosHome,
+      promptAgent: true,
+      askAgents: async (choices) => {
+        offered = choices.map((c) => c.selector);
+        return ['claude'];
+      },
+      promptEnv: true,
+      askEnvValue: async (c) => {
+        asked.push(c.envVar);
+        return '';
+      },
+      logger: silentLogger,
+    });
+    expect(offered).toEqual(['claude', 'copilot', 'opencode']);
+    const { config } = parseConfig(await readYml());
+    const refs = (config.features ?? []).map((f) => f.ref);
+    expect(refs).toContain(
+      'ghcr.io/getmonoceros/monoceros-features/claude-code:1',
+    );
+    const roles = (config.features ?? []).find((f) =>
+      f.ref.includes('agent-roles'),
+    );
+    expect(roles?.roles?.planner?.['claude-code']).toEqual({
+      model: '${AGENT_ROLES_CLAUDE_PLANNER_MODEL}',
+      effort: '${AGENT_ROLES_CLAUDE_PLANNER_EFFORT}',
+    });
+    // The chosen agent's credential and role settings are asked with the rest.
+    expect(asked).toContain('CLAUDE_CODE_API_KEY');
+    expect(asked).toContain('AGENT_ROLES_CLAUDE_PLANNER_MODEL');
+  });
+
+  it('adds every agent picked', async () => {
+    await runInit({
+      name: 'acme',
+      template: 'discovery-workbook',
+      monocerosHome,
+      yes: true,
+      promptAgent: true,
+      askAgents: async () => ['opencode', 'copilot'],
+      logger: silentLogger,
+    });
+    const refs = (parseConfig(await readYml()).config.features ?? []).map(
+      (f) => f.ref,
+    );
+    expect(refs).toEqual([
+      'ghcr.io/getmonoceros/monoceros-features/workbook:1',
+      'ghcr.io/getmonoceros/monoceros-features/opencode:1',
+      'ghcr.io/getmonoceros/monoceros-features/copilot:1',
+    ]);
+  });
+
+  it('does not ask when the template carries an agent', async () => {
+    let askedAgent = false;
+    await runInit({
+      name: 'acme',
+      template: 'demo',
+      monocerosHome,
+      templatesDir,
+      yes: true,
+      promptAgent: true,
+      askAgents: async () => {
+        askedAgent = true;
+        return [];
+      },
+      logger: silentLogger,
+    });
+    expect(askedAgent).toBe(false);
+  });
+
+  it('takes --with-features as the answer', async () => {
+    let askedAgent = false;
+    await runInit({
+      name: 'acme',
+      template: 'discovery-workbook',
+      features: ['opencode'],
+      monocerosHome,
+      yes: true,
+      promptAgent: true,
+      askAgents: async () => {
+        askedAgent = true;
+        return [];
+      },
+      logger: silentLogger,
+    });
+    expect(askedAgent).toBe(false);
+  });
+
+  it('asks nothing without a terminal and says how to add one', async () => {
+    const info: string[] = [];
+    await runInit({
+      name: 'acme',
+      template: 'discovery-workbook',
+      monocerosHome,
+      promptAgent: false,
+      askAgents: async () => {
+        throw new Error('must not ask');
+      },
+      yes: true,
+      logger: { success: () => {}, info: (m) => info.push(m) },
+    });
+    const hint = info.find((m) => m.includes('no coding agent'));
+    expect(hint).toContain('monoceros add-feature acme claude');
+    expect(hint).toContain('monoceros add-feature acme opencode');
+    expect(hint).toContain('monoceros add-feature acme copilot');
+  });
+
+  it('leaves the workbench without an agent when the answer is empty', async () => {
+    await runInit({
+      name: 'acme',
+      template: 'discovery-workbook',
+      monocerosHome,
+      yes: true,
+      promptAgent: true,
+      askAgents: async () => [],
+      logger: silentLogger,
+    });
+    const refs = (parseConfig(await readYml()).config.features ?? []).map(
+      (f) => f.ref,
+    );
+    expect(refs).toEqual([
+      'ghcr.io/getmonoceros/monoceros-features/workbook:1',
     ]);
   });
 });

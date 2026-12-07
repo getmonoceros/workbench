@@ -18,6 +18,8 @@ options:
     surface: yml
 feature:
   version: 1.0.0
+  # A coding agent: `init` offers it when the workbench it writes has none.
+  codingAgent: true
   # `.copilot` holds the login (in plain text in config.json: a container has
   # no keychain), settings, sessions, saved permissions, trusted folders and
   # the MCP config. `.cache/copilot` holds the package cache the CLI updates

@@ -3,8 +3,8 @@
 # here or with `monoceros add-*`, then run `monoceros apply __MONOCEROS_NAME__`.
 # https://getmonoceros.build/docs/concepts/configuration/
 #
-# What is in here: a Go service with Postgres behind it, plus Claude Code.
-# Deliberately small. Add what this service actually needs with
+# What is in here: a Go service with Postgres behind it. `init` asks which
+# coding agent works on it. Deliberately small. Add what this service actually needs with
 # `monoceros add-*`, and a repo added with `monoceros add-repo` brings its
 # provider's CLI along.
 # https://getmonoceros.build/docs/guides/templates/
@@ -57,23 +57,3 @@ services:
       USER: '${POSTGRES_USER}'
       PASSWORD: '${POSTGRES_PASSWORD}'
       DB: '${POSTGRES_DB}'
-
-# A Monoceros dev-container is shaped by features, pluggable units that drop
-# tooling (AI assistants, language CLIs, cloud SDKs) into the container and
-# bring their own options. The features active for this container are listed
-# below; adjust their options as needed. Credentials stay `${VAR}` references
-# here. Their values go in this workbench's .env file, or in
-# monoceros-config.env to share them across workbenches. Full catalog:
-# `monoceros list-components`.
-features:
-  # Claude Code: Anthropic's CLI coding assistant. OAuth/subscription login
-  # persists across container rebuilds.
-  # https://getmonoceros.build/docs/features/claude/
-  - ref: ghcr.io/getmonoceros/monoceros-features/claude-code:1
-    options:
-      permissionMode: auto
-      apiKey: ${CLAUDE_CODE_API_KEY}
-    # plugins:
-    #   - url: https://github.com/acme/claude-plugins.git
-    #     enable:
-    #       - acme-conventions

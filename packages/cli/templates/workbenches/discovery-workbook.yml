@@ -1,0 +1,36 @@
+# The workbench `__MONOCEROS_NAME__`, from the `discovery-workbook` template.
+# This file is the source of truth; the container is built from it. Change it
+# here or with `monoceros add-*`, then run `monoceros apply __MONOCEROS_NAME__`.
+# https://getmonoceros.build/docs/concepts/configuration/
+#
+# What is in here: the Workbook, which keeps the discovery as plain files in
+# the project's own Git and shows it in the Workbook app, and the Monoceros
+# docs the technical brief reads the catalog from. That is enough to work an
+# idea into a brief, personas, journeys, a domain model, a design, a technical
+# brief and the stories and tasks to build. `init` asks which coding agent it
+# runs in. Everything else comes from the technical brief: the stack, the
+# repository's host and the build roles go in with `monoceros add-*` once it
+# has decided them.
+# https://getmonoceros.build/docs/features/workbook/
+
+schemaVersion: 1
+name: __MONOCEROS_NAME__
+# Pinned runtime base image, reused on every apply (never auto-bumped).
+# `monoceros upgrade __MONOCEROS_NAME__` refreshes the tooling and moves this to
+# the latest runtime when a newer one exists.
+runtimeVersion: __MONOCEROS_RUNTIME_VERSION__
+
+# Full catalog and every option: `monoceros list-components`, or the feature
+# page linked above each entry.
+features:
+  # The Workbook: the discovery skills, one Workbook app per `.workbook/` in a
+  # project, and the sync through Git. It runs on the Node the runtime image
+  # ships, so the workbench needs no language entry for it.
+  # https://getmonoceros.build/docs/features/workbook/
+  - ref: ghcr.io/getmonoceros/monoceros-features/workbook:1
+
+# The Monoceros docs and component catalog, which the technical brief reads to
+# map the stack onto a workbench.
+# https://getmonoceros.build/docs/mcp-servers/monoceros-docs/
+mcpServers:
+  - name: monoceros-docs

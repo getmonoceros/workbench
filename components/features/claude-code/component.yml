@@ -23,6 +23,8 @@ options:
     surface: yml
 feature:
   version: 1.2.2
+  # A coding agent: `init` offers it when the workbench it writes has none.
+  codingAgent: true
   # Installs a global npm package, so it has to run after the node
   # feature: otherwise npm resolves the version against the Node the
   # runtime image ships, which a pinned `node:<major>` then replaces.
