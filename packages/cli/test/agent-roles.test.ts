@@ -554,6 +554,23 @@ describe('writeAgentRoles', () => {
       );
     });
 
+    // The roles and the Workbook know nothing of each other (workbench#173):
+    // where a task and its design are is the project's instructions' business,
+    // written by the Workbook's handoff skill, so no role text names it.
+    it('never names the Workbook in any role text', async () => {
+      const root = fileURLToPath(
+        new URL('../templates/agent-roles/', import.meta.url),
+      );
+      const files = (await readdir(root, { recursive: true })).filter((f) =>
+        /\.(md|yml|mjs)$/.test(String(f)),
+      );
+      expect(files.length).toBeGreaterThan(0);
+      for (const f of files) {
+        const text = await readFile(path.join(root, String(f)), 'utf8');
+        expect(text.toLowerCase(), String(f)).not.toContain('workbook');
+      }
+    });
+
     // Claude Design moved into Claude as a Design artifact (claude.ai/artifact/…),
     // which the host table filed under "anything else". A real artifact holds
     // one file per artboard; the link's #page-… anchor names none of them.
@@ -564,7 +581,9 @@ describe('writeAgentRoles', () => {
       expect(plan).toContain('the Artifact tool (Claude Code only)');
       expect(plan).toContain('Read `project/canvas.json` first');
       expect(plan).toContain('never an artboard: go by the file names');
-      expect(plan).toContain('the screen\'s `frames="…"` attribute');
+      expect(plan).toContain(
+        "the project's own instructions (`CLAUDE.md`, `AGENTS.md`) may say where a task's design is",
+      );
       const planner = (await claudeAgent('planner')).replace(/\s+/g, ' ');
       expect(planner).toContain(
         'the Artifact tool for a Claude Design artifact',

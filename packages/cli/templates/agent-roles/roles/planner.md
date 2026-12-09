@@ -33,8 +33,8 @@ this plan touches, and the styles or tokens they use, as they came. Not your
 description of them. For a Claude Design artifact these are `project/canvas.json`,
 the `.dc.html` of each artboard the plan touches and of every artboard it pulls
 in with `<dc-import>`, and `project/tokens.css` and `project/components.css`.
-Go by the artboard file names (a Workbook screen lists them in `frames="…"`),
-never by an anchor in the link. The developer and the reviewer build and judge against this copy and
+Go by the artboard file names (the task or the project's instructions name
+them), never by an anchor in the link. The developer and the reviewer build and judge against this copy and
 never open the link themselves, so a screen you did not save is a screen they
 cannot see.
 

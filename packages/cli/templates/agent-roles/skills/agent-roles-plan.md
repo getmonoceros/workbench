@@ -30,13 +30,12 @@ stands.
 ## 2. Read the design, or stop
 
 If the task links a design - a `## Design` section in a story, a prototype, a
-Claude Design or Figma link - read it now, before the first question. A Workbook
-story (`.workbook/stories/S-012.md`) links it through its `design` field: that
-names a `:::screen` in `.workbook/design.md`, the design's link is the
-`prototype` field of that file, and the artboards or frames to read are the
-screen's `frames="…"` attribute. The screens
-answer half of what you would otherwise ask, and a plan for a screen nobody
-looked at gets built against an invented one.
+Claude Design or Figma link - read it now, before the first question. Where the
+task itself carries no link, the project's own instructions (`CLAUDE.md`,
+`AGENTS.md`) may say where a task's design is: follow them to the link and to
+the artboards or frames to read. The screens answer half of what you would
+otherwise ask, and a plan for a screen nobody looked at gets built against an
+invented one.
 
 Read it every time, even when an earlier plan read the same link. A prototype
 keeps changing, and the planner saves the version it read next to the plan, so
