@@ -1,6 +1,7 @@
 import { existsSync, promises as fsp } from 'node:fs';
 import path from 'node:path';
 import { consola } from 'consola';
+import { editDistance } from '../util/edit-distance.js';
 import { matchMonocerosFeature } from '../util/ref.js';
 import { workbenchRoot } from '../config/paths.js';
 import { mergeJson } from './copilot-settings.js';
@@ -1034,34 +1035,12 @@ function str(
   return typeof value === 'string' ? value.trim() : '';
 }
 
-/**
- * Levenshtein distance, capped at what a "did you mean" is worth. Small and
- * local: this is the only place in the CLI that needs one.
- */
-function distance(a: string, b: string): number {
-  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let diagonal = prev[0]!;
-    prev[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const next = Math.min(
-        prev[j]! + 1,
-        prev[j - 1]! + 1,
-        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-      diagonal = prev[j]!;
-      prev[j] = next;
-    }
-  }
-  return prev[b.length]!;
-}
-
 /** The closest candidate, when one is close enough to be worth naming. */
 function suggest(value: string, candidates: readonly string[]): string {
   let best = '';
   let bestDistance = Infinity;
   for (const c of candidates) {
-    const d = distance(value.toLowerCase(), c);
+    const d = editDistance(value.toLowerCase(), c);
     if (d < bestDistance) {
       bestDistance = d;
       best = c;

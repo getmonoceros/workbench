@@ -6,6 +6,7 @@ import { bootstrapDockerGroup } from './devcontainer/docker-group-bootstrap.js';
 import { maybeRenderHelp } from './help.js';
 import { consumeInnerArgsFromProcessArgv } from './inner-args.js';
 import { main } from './main.js';
+import { findUnknownOption } from './unknown-options.js';
 import { scheduleUpdateNotice } from './update/notifier.js';
 import { CLI_VERSION } from './version.js';
 
@@ -60,6 +61,13 @@ async function entry(): Promise<void> {
   // doesn't double up.
   if (await maybeRenderHelp(process.argv.slice(2), main)) {
     return;
+  }
+  // citty silently ignores options a command does not declare, so a typo
+  // like `--templte` would run the command without it (#174).
+  const unknownOption = findUnknownOption(process.argv.slice(2), main);
+  if (unknownOption) {
+    consola.error(unknownOption);
+    process.exit(1);
   }
   await runMain(main);
 }

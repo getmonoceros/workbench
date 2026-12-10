@@ -852,8 +852,7 @@ describe('resolveCompletions', () => {
     );
     // Past the container positional → flags surface without the
     // builder having to start with a `-` first.
-    expect(r).toContain('--yes');
-    expect(r).toContain('-y');
+    expect(r).toContain('--open=');
   });
 
   it('init fresh-name slot suggests nothing, but past it suggests the --with-* flags', async () => {
@@ -890,8 +889,8 @@ describe('resolveCompletions', () => {
       'monoceros apply sandbox -'.length,
       { monocerosHome: home },
     );
-    expect(r).toContain('-y');
-    expect(r).toContain('--yes');
+    expect(r).toContain('--open=');
+    expect(r).not.toContain('--yes');
   });
 
   it('unknown subcommand → no suggestions', async () => {

@@ -834,7 +834,6 @@ const COMMAND_SPECS: Record<string, CommandSpec> = {
   apply: {
     positionals: [containerName],
     flags: {
-      '--yes': { type: 'boolean', aliases: ['-y'] },
       '--open': { type: 'value', values: openToolValues },
     },
   },
@@ -961,7 +960,6 @@ const COMMAND_SPECS: Record<string, CommandSpec> = {
   },
   port: {
     positionals: [containerName],
-    flags: { '--default': { type: 'boolean' } },
     innerArgs: () => [],
   },
   tunnel: {
