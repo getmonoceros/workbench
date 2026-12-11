@@ -1,6 +1,6 @@
 ---
 name: agent-roles-plan
-description: 'Plan a task before implementing it: an issue reference, a story, a backlog entry or free text. Grills the ambiguity out of it, then has the agent-roles-planner write a plan file the developer and the reviewer work from. Use only when the user asks for a plan in so many words, never on your own before starting work, and never for a change the user is making with you in conversation.'
+description: 'Plan a task before implementing it: an issue reference, a story, a backlog entry or free text. Grills the ambiguity out of it, then has the agent-roles-planner write a plan file the developer and the reviewer work from. Use when the user asks for a plan, or asks you to implement a ticket (an issue, a story, a backlog entry) that has no approved plan yet, however casually: "let us implement PROJ-42" is such a request. Never for a small change or follow-up the user makes with you in conversation, and never on your own for a request that is neither.'
 argument-hint: '[issue ref | story | backlog entry | free text]'
 ---
 

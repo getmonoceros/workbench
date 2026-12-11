@@ -455,6 +455,32 @@ describe('writeAgentRoles', () => {
       expect(await skill('agent-roles-plan')).toContain('asks for a plan');
     });
 
+    // Regression from a real run: "let us implement <story>" read as "a change
+    // in conversation", because the plan skill was for "a plan in so many
+    // words" only and the briefing kept every conversational change out of
+    // the roles. A ticket the user asks to implement is work handed over.
+    it('sends a ticket the user asks to implement through the roles', async () => {
+      await write(all);
+      const plan = await skill('agent-roles-plan');
+      expect(plan).toContain('asks you to implement a ticket');
+      expect(plan).not.toContain('in so many words');
+      const componentsRoot = path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '..',
+        '..',
+        '..',
+        'components',
+      );
+      const briefing = (await loadDescriptorCatalog(componentsRoot))
+        .get('agent-roles')
+        ?.descriptor.briefing.map((line) => line.text)
+        .join('\n');
+      expect(briefing).toContain(
+        'A ticket the user asks you to implement is work handed over',
+      );
+      expect(briefing).toContain('ask before you start');
+    });
+
     // A `!`…`` line runs before the skill loads and is not a prompt anyone can
     // approve: in every mode but auto it aborted the skill. And only Claude
     // Code runs them. So the skills ask for the commands they need instead.
