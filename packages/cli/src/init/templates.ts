@@ -137,6 +137,31 @@ export function fillTemplatePlaceholders(
     .replace(RUNTIME_PLACEHOLDER, DEFAULT_RUNTIME_VERSION);
 }
 
+/**
+ * Record which template a workbench yml came from, as a top-level `template:`
+ * line. `init --template` writes it so a later bare `monoceros sync <name>`
+ * knows what to compare against; `monoceros sync <name> <template>` rewrites it
+ * when the builder points the workbench at a different template.
+ *
+ * Done on the text, not through a yaml round-trip, so a plain `init --template`
+ * leaves the template's formatting and comments exactly as they were and only
+ * gains this one line. An existing line is replaced in place; otherwise the line
+ * goes right after the top-level `name:`, where it reads as part of the header.
+ */
+export function setTemplateOriginLine(text: string, template: string): string {
+  const line = `template: ${template}`;
+  const lines = text.split('\n');
+  const existing = lines.findIndex((l) => /^template:/.test(l));
+  if (existing !== -1) {
+    lines[existing] = line;
+    return lines.join('\n');
+  }
+  const nameIdx = lines.findIndex((l) => /^name:/.test(l));
+  if (nameIdx === -1) return [line, ...lines].join('\n');
+  lines.splice(nameIdx + 1, 0, line);
+  return lines.join('\n');
+}
+
 /** A template as read from disk, before its placeholders are filled. */
 export interface TemplateFile {
   name: string;

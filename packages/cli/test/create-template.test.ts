@@ -60,6 +60,15 @@ describe('toTemplate', () => {
       'name: __MONOCEROS_NAME__\n# monoceros apply __MONOCEROS_NAME__\n# axb',
     );
   });
+
+  it('drops the origin line so the template carries no origin of its own', () => {
+    const out = toTemplate(
+      ['schemaVersion: 1', 'name: shop', 'template: acme-web', ''].join('\n'),
+      'shop',
+    );
+    expect(out).not.toMatch(/^template:/m);
+    expect(out.split('\n')).toContain('name: __MONOCEROS_NAME__');
+  });
 });
 
 describe('withDescription', () => {

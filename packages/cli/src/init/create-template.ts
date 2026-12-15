@@ -23,6 +23,10 @@ import { templateDescription } from './templates.js';
  *
  * Only the yml is copied. The values in `<name>.env` stay behind; the yml
  * keeps its `${VAR}` references, which `init --template` asks for.
+ *
+ * A `template:` origin line (which workbench this one was made from) is dropped:
+ * a template has no origin of its own, and the workbenches started from it get
+ * their own line pointing at this template.
  */
 
 const NAME_PLACEHOLDER = '__MONOCEROS_NAME__';
@@ -90,22 +94,28 @@ export function toTemplate(text: string, name: string): string {
     'g',
   );
   const nameLine = new RegExp(`^(name:[ \\t]*)${escaped}([ \\t]*)$`);
-  return text
-    .split('\n')
-    .map((line) => {
-      if (nameLine.test(line))
-        return line.replace(nameLine, `$1${NAME_PLACEHOLDER}$2`);
-      if (/^runtimeVersion:/.test(line)) {
-        return line.replace(
-          /^(runtimeVersion:[ \t]*)\S+/,
-          `$1${RUNTIME_PLACEHOLDER}`,
-        );
-      }
-      if (/^\s*#/.test(line))
-        return line.replace(word, `$1${NAME_PLACEHOLDER}`);
-      return line;
-    })
-    .join('\n');
+  return (
+    text
+      .split('\n')
+      // Drop the origin line: the new template is not made from another one, and
+      // a leftover `template:` would make every workbench started from it claim
+      // the wrong origin until a sync overwrote it.
+      .filter((line) => !/^template:/.test(line))
+      .map((line) => {
+        if (nameLine.test(line))
+          return line.replace(nameLine, `$1${NAME_PLACEHOLDER}$2`);
+        if (/^runtimeVersion:/.test(line)) {
+          return line.replace(
+            /^(runtimeVersion:[ \t]*)\S+/,
+            `$1${RUNTIME_PLACEHOLDER}`,
+          );
+        }
+        if (/^\s*#/.test(line))
+          return line.replace(word, `$1${NAME_PLACEHOLDER}`);
+        return line;
+      })
+      .join('\n')
+  );
 }
 
 /**

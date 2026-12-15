@@ -755,6 +755,7 @@ const ALL_COMMANDS = [
   'add-from-url',
   'add-repo',
   'add-port',
+  'sync',
   'remove-service',
   'remove-language',
   'remove-apt-packages',
@@ -804,6 +805,7 @@ const mcpValues = hybridSource('catalogMcpServer', () => listMcpServers());
 const providerValues = staticSource(() => listProviders());
 const shellValues = staticSource(() => listShellNames());
 const openToolValues = staticSource(() => [...OPEN_TOOLS]);
+const preferValues = staticSource(() => ['mine', 'template']);
 // Workbench templates ship with the CLI, so the names are known at build
 // time and bake into the PowerShell script like every other static source.
 const templateValues = hybridSource('workbenchTemplate', (ctx) =>
@@ -896,6 +898,13 @@ const COMMAND_SPECS: Record<string, CommandSpec> = {
   },
   'add-service': {
     positionals: [containerName, serviceValues],
+  },
+  sync: {
+    positionals: [containerName, templateValues],
+    flags: {
+      '--prefer': { type: 'value', values: preferValues },
+      '--yes': { type: 'boolean', aliases: ['-y'] },
+    },
   },
   'add-apt-packages': {
     positionals: [containerName],

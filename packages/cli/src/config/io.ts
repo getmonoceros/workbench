@@ -83,6 +83,7 @@ export function createDoc(config: SolutionConfig): Document {
 const KEY_ORDER = [
   'schemaVersion',
   'name',
+  'template',
   'languages',
   'aptPackages',
   'features',

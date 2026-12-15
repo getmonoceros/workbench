@@ -35,6 +35,7 @@ describe('monoceros main command', () => {
       'add-from-url',
       'add-repo',
       'add-port',
+      'sync',
       'remove-service',
       'remove-language',
       'remove-apt-packages',

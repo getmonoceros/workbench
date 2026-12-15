@@ -52,7 +52,7 @@ import {
   type RenderableMcp,
 } from './generator.js';
 import { loadFeatureManifestSummary } from './manifest.js';
-import { renderWorkbenchTemplate } from './templates.js';
+import { renderWorkbenchTemplate, setTemplateOriginLine } from './templates.js';
 import { replacementFor, retiredNotice } from '../util/retired-features.js';
 import { noAgentHint, rolesWithoutAgent } from '../create/agent-roles.js';
 import { requiredMcpServers } from '../features/required-mcp.js';
@@ -367,10 +367,13 @@ export async function runInit(opts: RunInitOptions): Promise<RunInitResult> {
   // commented-out catalog dump; `monoceros list-components` +
   // add-feature/add-service/add-repo are how you discover and add more.
   const text = opts.template
-    ? await renderWorkbenchTemplate(opts.template, opts.name, {
-        monocerosHome: home,
-        ...(opts.templatesDir ? { bundledDir: opts.templatesDir } : {}),
-      })
+    ? setTemplateOriginLine(
+        await renderWorkbenchTemplate(opts.template, opts.name, {
+          monocerosHome: home,
+          ...(opts.templatesDir ? { bundledDir: opts.templatesDir } : {}),
+        }),
+        opts.template,
+      )
     : generateComposedYml(opts.name, composed, lookup, repos, ports);
 
   await fs.mkdir(containerConfigsDir(home), { recursive: true });

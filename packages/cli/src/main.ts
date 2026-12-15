@@ -40,6 +40,7 @@ import { statusCommand } from './commands/status.js';
 import { stopCommand } from './commands/stop.js';
 import { tunnelCommand } from './commands/tunnel.js';
 import { upgradeCommand } from './commands/upgrade.js';
+import { syncCommand } from './commands/sync.js';
 import { CLI_VERSION } from './version.js';
 
 export const main = defineCommand({
@@ -73,6 +74,7 @@ export const main = defineCommand({
     'add-from-url': addFromUrlCommand,
     'add-repo': addRepoCommand,
     'add-port': addPortCommand,
+    sync: syncCommand,
     'remove-service': removeServiceCommand,
     'remove-language': removeLanguageCommand,
     'remove-apt-packages': removeAptPackagesCommand,

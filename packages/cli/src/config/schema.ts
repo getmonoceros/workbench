@@ -757,6 +757,18 @@ export const SolutionConfigSchema = z
         SOLUTION_NAME_RE,
         "Invalid solution name. Use letters, digits, '.', '_' or '-'.",
       ),
+    // The workbench template this config was created from (`init --template`)
+    // or last brought to (`monoceros sync`). Pure bookkeeping: it lets a bare
+    // `monoceros sync <name>` know which template to compare against, and never
+    // takes part in the apply pipeline or the sync diff. Optional, because a
+    // config composed from `--with-*` flags or written by hand has no origin.
+    template: z
+      .string()
+      .regex(
+        SOLUTION_NAME_RE,
+        "Invalid template name. Use letters, digits, '.', '_' or '-'.",
+      )
+      .optional(),
     // Pinned runtime-image version (ADR 0017). Written by `init`, reused
     // verbatim by every subsequent `apply` (never auto-bumped), changed
     // only by `monoceros upgrade`. Optional in the schema so a

@@ -108,6 +108,23 @@ describe('init --template', () => {
     expect(claude?.options?.permissionMode).toBe('auto');
   });
 
+  it('records the template it was created from, for a later bare sync', async () => {
+    await runInit({
+      name: 'acme',
+      template: 'demo',
+      monocerosHome,
+      templatesDir,
+      yes: true,
+      logger: silentLogger,
+    });
+    const text = await readFile(
+      path.join(monocerosHome, 'container-configs', 'acme.yml'),
+      'utf8',
+    );
+    expect(text).toMatch(/^template: demo$/m);
+    expect(parseConfig(text).config.template).toBe('demo');
+  });
+
   it('seeds the template feature credentials into the env file', async () => {
     await runInit({
       name: 'acme',
