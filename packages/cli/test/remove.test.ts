@@ -258,6 +258,48 @@ describe('runRemove', () => {
     expect(copyIndex).toBeLessThan(dockerCalls.indexOf(dataRm));
   });
 
+  it('backs up and deletes the data volume of a service dropped from the yml (#178)', async () => {
+    // No compose.yaml: apply deleted it along with the last service.
+    await seedContainer('sandbox');
+    const dockerCalls: string[][] = [];
+    const capture = captureDockerExec(dockerCalls);
+    const result = await runRemove({
+      name: 'sandbox',
+      monocerosHome: home,
+      dockerExec: async (args) =>
+        args.includes(
+          'label=com.docker.compose.project=sandbox_devcontainer',
+        ) && args[0] === 'volume'
+          ? {
+              exitCode: 0,
+              stderr: '',
+              stdout:
+                'monoceros-sandbox-data-postgres\nmonoceros-sandbox-vscode-userdata\n',
+            }
+          : capture(args),
+      proxyDocker: captureDockerExec([]),
+      logger: silentLogger,
+    });
+
+    const copies = dockerCalls.filter(
+      (c) => c[0] === 'run' && c.join(' ').includes('cp -a /src/. /dst/'),
+    );
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toContain('monoceros-sandbox-data-postgres:/src:ro');
+    expect(copies[0]).toContain(
+      `${path.join(result.backupPath!, 'container', 'data', 'postgres')}:/dst`,
+    );
+    const dataRm = dockerCalls.filter(
+      (c) => c[0] === 'volume' && c[1] === 'rm',
+    );
+    expect(dataRm.at(-1)).toEqual([
+      'volume',
+      'rm',
+      '-f',
+      'monoceros-sandbox-data-postgres',
+    ]);
+  });
+
   it('skips the backup step under --no-backup', async () => {
     await seedContainer('sandbox');
     const dockerCalls: string[][] = [];

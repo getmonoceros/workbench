@@ -84,7 +84,10 @@ describe('migrateServiceDataVolumes (pre-0036 migration)', () => {
     });
 
     const text = calls.map((c) => c.join(' ')).join('\n');
-    expect(text).toContain('volume create monoceros-acme-data-postgres');
+    // Labelled like compose's own volumes, so `remove` finds it by label (#178).
+    expect(text).toMatch(
+      /volume create --label com\.docker\.compose\.project=\S+_devcontainer --label com\.docker\.compose\.volume=monoceros-acme-data-postgres monoceros-acme-data-postgres$/m,
+    );
     expect(text).toContain(`${hostDir}:/src:ro`);
     expect(text).toContain('monoceros-acme-data-postgres:/dst');
     expect(text).toContain('cp -a /src/. /dst/');

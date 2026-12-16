@@ -425,6 +425,7 @@ describe('runContainerCycle — bind-source retry (VirtioFS file-sync race)', ()
     hasCompose: false as const,
     bindRetryDelayMs: 0,
     logger: { info: () => {} },
+    dockerExec: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
   };
 
   it('retries the up on "bind source path does not exist", then succeeds', async () => {
@@ -531,6 +532,35 @@ describe('runContainerCycle — compose cleanup catches the fixed container_name
     expect(code).toBe(0);
     expect(filters).toContain('name=^monoceros-acme$');
     expect(removed).toContainEqual(['deadbeef']);
+  });
+
+  it('removes the old service containers when the last service was dropped (#178)', async () => {
+    const calls: string[] = [];
+    const code = await runContainerCycle(root, {
+      hasCompose: false,
+      bindRetryDelayMs: 0,
+      logger: { info: () => {} },
+      dockerExec: async (args) => {
+        calls.push(args.join(' '));
+        const hit = args.includes(
+          'label=com.docker.compose.project=acme_devcontainer',
+        );
+        return { exitCode: 0, stdout: hit ? 'cafe01\n' : '', stderr: '' };
+      },
+      devcontainerSpawn: async () => {
+        calls.push('devcontainer up');
+        return 0;
+      },
+    });
+
+    expect(code).toBe(0);
+    expect(calls).toContain('rm -f cafe01');
+    expect(calls).toContain('network rm acme_devcontainer_default');
+    expect(calls.indexOf('rm -f cafe01')).toBeLessThan(
+      calls.indexOf('devcontainer up'),
+    );
+    // The data stays: adding the service back finds it again.
+    expect(calls.some((c) => c.startsWith('volume'))).toBe(false);
   });
 });
 

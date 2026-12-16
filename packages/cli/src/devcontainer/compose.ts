@@ -852,6 +852,23 @@ export async function runContainerCycle(
     return up.code;
   }
 
+  // A workbench whose last service was dropped flips compose-mode →
+  // image-mode. Its compose.yaml is already gone, so nothing else finds the
+  // old service containers again, and their restart policy would bring them
+  // back with every Docker restart (#178). Volumes are preserved.
+  const oldProject = composeProjectName(root);
+  const { exitCode: oldExit } = await cleanupDockerObjects({
+    projectName: oldProject,
+    filters: [
+      `label=com.docker.compose.project=${oldProject}`,
+      `name=^${oldProject}-`,
+    ],
+    network: `${oldProject}_default`,
+    logger,
+    exec,
+  });
+  if (oldExit !== 0) return oldExit;
+
   logger.info(`Recreating image-mode devcontainer at ${root}…`);
   const spawnFn = opts.devcontainerSpawn ?? spawnDevcontainer;
   const up = await runUpWithBindRetry(

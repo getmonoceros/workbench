@@ -22,7 +22,7 @@ import {
 } from '../create/scaffold.js';
 import {
   backupServiceDataVolumes,
-  composeServiceDataVolumes,
+  allServiceDataVolumes,
 } from './service-data-volumes.js';
 import { stopBridgeDaemon } from '../devcontainer/bridge-daemon.js';
 import { removeSshAttach } from '../devcontainer/ssh-attach.js';
@@ -175,7 +175,11 @@ export async function runRemove(
   // The service data volumes (ADR 0036) hold the databases, so unlike the
   // IDE volumes they are NOT deleted here: they get copied into the backup
   // in step 2 first and are deleted after it.
-  const dataVolumes = await composeServiceDataVolumes(containerPath, opts.name);
+  const dataVolumes = await allServiceDataVolumes(
+    containerPath,
+    opts.name,
+    dockerExec,
+  );
 
   // ── Step 2: optional backup ────────────────────────────────────
   let backupPath: string | null = null;

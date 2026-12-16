@@ -1,7 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import type { DockerExec } from '../devcontainer/compose.js';
+import {
+  composeProjectName,
+  type DockerExec,
+} from '../devcontainer/compose.js';
 
 // Same throw-away copy image the backup/delete fallbacks in remove use.
 const COPY_IMAGE = 'alpine:3.21';
@@ -50,6 +53,41 @@ export async function composeServiceDataVolumes(
     const match = /^ {2}(\S+):$/.exec(line);
     const volume = match?.[1];
     if (!volume || !volume.startsWith(prefix)) continue;
+    const service = volume.slice(prefix.length);
+    if (service) found.push({ service, volume });
+  }
+  return found;
+}
+
+/**
+ * Every service data volume of the container: the ones its `compose.yaml`
+ * names, plus those of services dropped from the yml since. `apply` keeps a
+ * dropped service's volume but no longer lists it, so the compose file alone
+ * would leave that data out of the backup and leak the volume (#178).
+ *
+ * The dropped ones are found by the compose project label, which matches this
+ * workbench exactly. The name prefix alone would not do: `monoceros-foo-data-`
+ * also starts every volume of a workbench called `foo-data-x`.
+ */
+export async function allServiceDataVolumes(
+  containerPath: string,
+  containerName: string,
+  dockerExec: DockerExec,
+): Promise<ServiceDataVolume[]> {
+  const found = await composeServiceDataVolumes(containerPath, containerName);
+  const listed = await dockerExec([
+    'volume',
+    'ls',
+    '-q',
+    '--filter',
+    `label=com.docker.compose.project=${composeProjectName(containerPath)}`,
+  ]);
+  if (listed.exitCode !== 0) return found;
+  const prefix = `monoceros-${containerName}-data-`;
+  for (const line of listed.stdout.split('\n')) {
+    const volume = line.trim();
+    if (!volume.startsWith(prefix)) continue;
+    if (found.some((v) => v.volume === volume)) continue;
     const service = volume.slice(prefix.length);
     if (service) found.push({ service, volume });
   }

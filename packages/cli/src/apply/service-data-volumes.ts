@@ -63,7 +63,17 @@ export async function migrateServiceDataVolumes(opts: {
       `Migrating ${svc.name} data from data/${svc.name}/ into the docker volume ${volume}…`,
     );
     await stopService(targetDir, svc.name, dockerExec);
-    const created = await dockerExec(['volume', 'create', volume]);
+    // Labelled as compose labels its own volumes, so `remove` still finds it
+    // once the service is dropped from the yml (#178).
+    const created = await dockerExec([
+      'volume',
+      'create',
+      '--label',
+      `com.docker.compose.project=${composeProjectName(targetDir)}`,
+      '--label',
+      `com.docker.compose.volume=${volume}`,
+      volume,
+    ]);
     if (created.exitCode !== 0) {
       throw new Error(
         `Could not create the data volume ${volume} for service '${svc.name}'` +
