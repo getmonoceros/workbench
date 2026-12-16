@@ -11,7 +11,7 @@ decisions** and their mapping onto a Monoceros container definition. You capture
 the brief. The document you produce is the source for `monoceros init` and the
 architecture reference for the build.
 
-**Where this sits**: journeys → domain model → design brief → **technical
+**Where this sits**: journeys → design brief → domain model → **technical
 brief** → planning. This is the last discovery artifact before the build, and
 every artifact before it decides something you need here. The domain model comes
 first on purpose: what has to be stored decides which storage is needed, not the

@@ -80,12 +80,12 @@ Then work out **which flows** the product has - one journey per flow, so the
 count comes out of the brief rather than out of a target figure. Announce the
 sequence: personas → journeys → coverage check → feedback into the brief.
 
-Two artifacts follow this one and both are derived from the journeys: the
-**domain model** and, where the product has a user interface, the **design
-brief**. They are independent of each other, so name both when you finish and
-let the user pick the order (`references/discovery-rules.md` carries the whole
-chain). The design brief is the one that gets skipped, because nothing depends
-on it until planning asks for the prototype.
+Where the product has a user interface, the **design brief**
+(`discovery-design-atlassian`) follows this one: its prototype shows whether the
+journeys hold, and the **domain model** is cut from them afterwards. Without a
+user interface the domain model (`discovery-domain-model-atlassian`) follows. Name
+that next step when you finish (`references/discovery-rules.md` carries the whole
+chain).
 
 **Existing personas/journeys**: if some already exist, ask whether to
 update them or create new ones.

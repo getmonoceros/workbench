@@ -9,8 +9,9 @@ You derive the **design direction** of a product from the brief, personas,
 and journeys - as a design brief that then serves Claude Design (or Figma
 Make) as the basis for generating a design system and a hi-fi prototype.
 
-**Where this sits**: journeys → **design brief** → technical brief → planning.
-You decide the shape of the interface here, and the technical brief decides
+**Where this sits**: journeys → **design brief** → domain model → technical brief →
+planning. It comes before the domain model, because the prototype it leads to
+still moves the journeys, and the model is cut from them. You decide the shape of the interface here, and the technical brief decides
 afterwards what it is built with, so this skill does **not** read the technical
 brief. It comes **before** planning, which needs its deliverable: every story
 that touches a screen references the prototype. A product with a user interface
@@ -120,7 +121,42 @@ brief and get confirmation.
 5. Explain in one sentence: the design brief lives in Confluence; the user
    pastes this prompt into Claude Design (or Figma Make) to generate the
    design system and hi-fi prototype from it - the system *emerges* there,
-   it is not an input.
+   it is not an input. The next step is the prototype, then "Walk the journeys
+   through the prototype" (this skill): the user comes back for it, now or in a
+   later session.
+
+### Walk the journeys through the prototype
+
+Clicking through a prototype shows what reading a journey does not. So once the
+prototype exists, and again after it changed, take what it taught back into the
+journeys, before the domain model is cut from them.
+
+1. **Compare first, on your own**, when you can open the prototype (a link your
+   tools can read, or an exported file): go through each journey that has a
+   screen, step by step. A step with no place on any screen, something on a screen
+   that no step or capability names, an order that differs, a word that differs.
+   Do not report what matches. If you cannot open it, say so and go on with the
+   user's own impressions.
+2. **Ask the user what they noticed while clicking**, in their own words, together
+   with your findings on the same journey, as a choice where there is one ("The
+   prototype has an export button. Does the journey get that step, or does the
+   button go?"). The generation invents things: a screen is **no source** for a
+   requirement. Something only the prototype shows goes into a journey on the
+   user's word alone, otherwise it is a point for the design tool.
+3. **Change the journey pages** with the rules of
+   `discovery-personas-journeys-atlassian`. What changed about the brief goes into
+   the brief first ("Feed findings back upstream"). An agreed (green) journey
+   revised in substance is said out loud, with the question whether its status goes
+   back. When a domain model already exists, say which entities or states the
+   change touches.
+4. **Ask which journeys are agreed now**, and change a status only for those the
+   user names. Nothing changed: say so in one sentence and ask the same.
+5. What has to change in the prototype is a short list for the user to take into
+   the design tool. Then name the next step: the domain model
+   (`discovery-domain-model-atlassian`).
+
+The user has not looked at the prototype yet, or wants to go on without this: say
+that the journeys are still untested, and go on on their word.
 
 ### Format (HTML+) - rhythm, not a grid
 

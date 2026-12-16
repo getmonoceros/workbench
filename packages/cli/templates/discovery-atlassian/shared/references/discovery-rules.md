@@ -189,28 +189,34 @@ user to guess:
 ```
 brief
   → personas & journeys
-      ├─ domain model → technical brief
-      └─ design brief
-  → planning (epics & stories), once both branches are done
+  → design brief → prototype → the journeys again   (a product with a user interface)
+  → domain model
+  → technical brief
+  → planning (epics & stories)
       → project files (README, CLAUDE.md / AGENTS.md), the handoff into the build
 ```
 
-The indentation carries the point: the technical brief hangs off the **domain
-model only**. The journeys fork into two branches that never meet, neither waits
-for the other, and planning is the only thing that needs both.
+**With a user interface, the design brief comes before the domain model.**
+Clicking through a prototype regularly changes the journeys: a step falls away,
+another is missing, two become one. The model is cut from the journeys, so one
+written before the prototype is written twice. A product without a user interface
+has no design brief and goes from the journeys straight to the domain model.
 
+This is the order you recommend, not a gate. When the user wants the domain model
+first, do that.
+
+- The **prototype** feeds the journeys: `discovery-design-atlassian`, "Walk the
+  journeys through the prototype". Only then is the model cut from them.
 - The **domain model** feeds the storage decision in the technical brief: what
   has to be stored decides which storage, not the other way round.
 - The **design brief** feeds the generation of the design system and the hi-fi
-  prototype. The technical brief does **not** need it. Planning does: every story
-  that touches a screen references its deliverable.
+  prototype. The technical brief takes its "Interaction & platform" section as
+  given, and every story that touches a screen references its deliverable.
 
-**Name the next step when you finish.** A skill that ends without saying what
-follows leaves the user to reconstruct the order from six descriptions. Where two
-artifacts are open, name both and let the user pick. The design brief is the one
-that gets forgotten, because nothing depends on it until planning asks for the
-prototype: a product with a user interface needs it, and if the technical brief
-carries an open point about the shape of that interface, it needs it now.
+**Name the next step when you finish**: the first one in the chain that is still
+open, as the one you recommend. A skill that ends without saying what follows
+leaves the user to reconstruct the order from six descriptions. Do not offer two
+as equals.
 
 ## Jira issues are written by one skill only
 

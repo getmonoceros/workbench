@@ -349,9 +349,27 @@ describe('the shipped skills', () => {
       ),
       'utf8',
     );
-    expect(skill).toContain(
-      '**design brief comes first and the\ntechnical brief second**',
+    expect(skill.replace(/\s+/g, ' ')).toContain(
+      '**design brief comes first and the technical brief second**',
     );
+  });
+
+  it('puts the prototype before the domain model and takes it back into the journeys', async () => {
+    // Clicking through a prototype moves the journeys the model is cut from.
+    const read = async (...parts: string[]) =>
+      (await readFile(path.join(TEMPLATES, ...parts), 'utf8')).replace(
+        /\s+/g,
+        ' ',
+      );
+    expect(await read('shared', 'references', 'discovery-rules.md')).toContain(
+      'the design brief comes before the domain model',
+    );
+    expect(
+      await read('skills', 'discovery-design-atlassian', 'SKILL.md'),
+    ).toContain('### Walk the journeys through the prototype');
+    expect(
+      await read('skills', 'discovery-domain-model-atlassian', 'SKILL.md'),
+    ).toContain('No design brief yet, the product has a user interface');
   });
 
   it('reads a write from its output file instead of repeating it', async () => {

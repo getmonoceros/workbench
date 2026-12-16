@@ -21,23 +21,24 @@ typed with that entity (step 3). What stays out is the ID behind it.
 
 ## Where this sits
 
-Journeys → **domain model** → technical brief. The model comes out of the
-journeys, and the storage decision in the technical brief follows from the
-model, not the other way round. So it is worked out **before** the technical
-brief.
+Journeys → design brief and prototype → **domain model** → technical brief. The
+model comes out of the journeys, and the storage decision in the technical brief
+follows from the model, not the other way round. So it is worked out **before**
+the technical brief. Where the product has a user interface, it comes **after**
+the prototype, because clicking through it still moves the journeys.
 
-The **design brief** comes after this one: it is derived from the same journeys
-and reads this model when it exists, because the entities are what a screen
-shows and lists. If it is still missing when you finish, say so - a product with
-a user interface needs it, and planning will ask for its prototype.
+**No design brief yet, the product has a user interface, and there is no domain
+model either**: say in one sentence that the prototype usually still changes the
+journeys, and ask whether to do the design brief first
+(`discovery-design-atlassian`, recommended) or the model now. Go on with the
+user's choice and do not ask again.
 
-So when you name what comes next, the **design brief comes first and the
-technical brief second**. The technical brief takes the design brief's
-"Interaction & platform" section as a stack decision (offline, PWA,
-mobile-first), and it can only do that if the design brief already exists. In
-real runs the technical brief was offered first, the user took it, and it
-decided the stack without that section. A product without a user interface
-has no design brief, and the technical brief comes next.
+When you name what comes next and the design brief was put off, the **design brief
+comes first and the technical brief second**. The technical brief takes the design
+brief's "Interaction & platform" section as a stack decision (offline, PWA,
+mobile-first), and it can only do that if the design brief already exists. In real
+runs the technical brief was offered first, the user took it, and it decided the
+stack without that section. Otherwise the technical brief comes next.
 
 ## Before you write anything
 
