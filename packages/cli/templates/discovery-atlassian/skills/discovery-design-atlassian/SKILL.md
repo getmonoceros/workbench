@@ -107,21 +107,28 @@ brief and get confirmation.
 1. Read the template from `references/templates.md`.
 2. Fill it. The last section **"What the generation should deliver"** records:
    design system as **tokens + components** and a **hi-fi prototype** of the
-   key screens, **as code** (not Figma-only), so the Monoceros workbench can
-   process it directly.
+   key screens that can be clicked through, and which screens come for which
+   device. Do not ask for code there: the result stays in the design tool, and a
+   prototype in the project folder would be a second copy that goes stale.
 3. Create the document as an **HTML+ page** (`contentFormat: html`) **under
    the brief** (ask for the brief page as parent) or as a Markdown fallback.
    Format see below.
 4. **Produce the finished generation prompt.** Read
    `references/generation-prompt.md`, replace `{{PRODUCTNAME}}` with the
-   product name and `{{DESIGN_BRIEF}}` with the **full content** of the
-   design brief **as readable text** (not the Confluence HTML+ markup -
+   product name, `{{JOURNEYS}}` with the title and link of every journey page,
+   and `{{DESIGN_BRIEF}}` with the **full content** of the design brief
+   **as readable text** (not the Confluence HTML+ markup -
    Claude Design reads prose, not macros). Output the result as **one code
    block** so the user can copy it with a single click.
-5. Explain in one sentence: the design brief lives in Confluence; the user
+5. Explain in short: the design brief lives in Confluence; the user
    pastes this prompt into Claude Design (or Figma Make) to generate the
    design system and hi-fi prototype from it - the system *emerges* there,
-   it is not an input. The next step is the prototype, then "Walk the journeys
+   it is not an input. Claude Design has to run on this project folder in the
+   workbench, then it can open the journeys itself: in the Claude desktop app, the
+   design section has an entry that starts a design in the codebase ("Design in
+   der Codebasis" in the German app). Before sending, the user checks the folder
+   and the workbench under the input field and takes out a preselected design
+   system, unless the product has one. The next step is the prototype, then "Walk the journeys
    through the prototype" (this skill): the user comes back for it, now or in a
    later session.
 

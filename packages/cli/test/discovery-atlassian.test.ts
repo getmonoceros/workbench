@@ -372,6 +372,32 @@ describe('the shipped skills', () => {
     ).toContain('No design brief yet, the product has a user interface');
   });
 
+  it('asks the design tool for one version of the prototype, never for code', async () => {
+    // Asked for "as code", Claude Design made its artifact and a second copy
+    // in the project folder, and the two drifted apart.
+    const read = async (...parts: string[]) =>
+      (
+        await readFile(
+          path.join(
+            TEMPLATES,
+            'skills',
+            'discovery-design-atlassian',
+            ...parts,
+          ),
+          'utf8',
+        )
+      ).replace(/\s+/g, ' ');
+    const skill = await read('SKILL.md');
+    const page = await read('references', 'templates.md');
+    const prompt = await read('references', 'generation-prompt.md');
+    for (const text of [skill, page, prompt])
+      expect(text).not.toMatch(/\bas code\b/i);
+    expect(skill).toContain('Do not ask for code there');
+    expect(skill).toContain('`{{JOURNEYS}}` with the title and link');
+    expect(prompt).toContain('Write nothing into the project folder');
+    expect(prompt).toContain('User journeys: {{JOURNEYS}}');
+  });
+
   it('reads a write from its output file instead of repeating it', async () => {
     // A real run in OpenCode: twg handed the create's result over as a file,
     // the agent could not parse the output, ran the create again, and the

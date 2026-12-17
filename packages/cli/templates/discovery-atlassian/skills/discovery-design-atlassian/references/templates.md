@@ -100,7 +100,7 @@ build, `<strong>`-led paragraphs:
 
 ```html
 <h2>{What the generation should deliver}</h2>
-<div data-type="panel-success"><p><strong>{Design system as tokens}</strong>: {color, typography, spacing, radii, states, plus a component set}.</p><p><strong>{Hi-fi prototype of the key screens}</strong>: {the screens from the section above}.</p><p><strong>{As code}</strong>: {tokens plus an HTML or React prototype, so the workbench can work on it directly, not Figma-only}.</p></div>
+<div data-type="panel-success"><p><strong>{Design system as tokens}</strong>: {color, typography, spacing, radii, states, plus a component set}.</p><p><strong>{Hi-fi prototype of the key screens}</strong>: {the screens from the section above}.</p><p><strong>{One version}</strong>: {the result stays in the design tool and can be clicked through there, its link goes into the stories}.</p></div>
 ```
 
 Rules:
