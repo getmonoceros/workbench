@@ -46,7 +46,9 @@ stay untouched.
 config assigns the lowest free one, skipping `routing.ports`, every port in a
 project's launch config and every port another managed process holds. Once
 assigned it stays in the config, so the address survives restarts and later
-applies.
+applies. The workspace container reserves the range
+(`net.ipv4.ip_local_reserved_ports`), because Linux would otherwise hand its
+ports to outgoing connections (#182).
 
 **Each managed process gets an exact route, `<name>-<app>.localhost`.** The
 proxy's dynamic config reads the managed configs itself, so a command that

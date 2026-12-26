@@ -583,7 +583,7 @@ describe('buildComposeYaml — generic service objects', () => {
     expect(yaml).toContain('      interval: 10s');
     expect(yaml).toContain('      retries: 5');
     // the internal port is NOT a compose host mapping
-    expect(yaml).not.toMatch(/ports:/);
+    expect(yaml).not.toMatch(/^\s*ports:/m);
   });
 
   it('defaults a service with no explicit restart to unless-stopped (issue #22)', () => {

@@ -1,6 +1,7 @@
 import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { componentsRootDir, workbenchCheckoutRoot } from '../config/paths.js';
+import { RESERVED_PORTS_SYSCTL } from '../config/managed-apps.js';
 import { matchMonocerosFeature } from '../util/ref.js';
 import { FEATURE_BRIEFING_DIR } from '../features/briefing.js';
 import { loadDescriptorCatalogSync } from '../catalog/load-sync.js';
@@ -1211,6 +1212,7 @@ export function buildDevcontainerJson(
   // stop` (issue #22).
   const runArgs = [
     '--cap-add=NET_ADMIN',
+    `--sysctl=${RESERVED_PORTS_SYSCTL.key}=${RESERVED_PORTS_SYSCTL.value}`,
     `--name=monoceros-${opts.name}`,
     `--restart=${GROUP_RESTART_POLICY}`,
   ];
@@ -1470,6 +1472,11 @@ export function buildComposeYaml(
   // iptables setup; see ADR 0002.
   lines.push('    cap_add:');
   lines.push('      - NET_ADMIN');
+  // Same reservation as image-mode's `--sysctl`.
+  lines.push('    sysctls:');
+  lines.push(
+    `      ${RESERVED_PORTS_SYSCTL.key}: ${composeScalar(RESERVED_PORTS_SYSCTL.value)}`,
+  );
   // Windows direct-port attach (ADR 0022 revision): publish the ssh bridge
   // port on host loopback. macOS/Linux: sshBridgePort is null, nothing added.
   if (sshBridgePort !== null) {

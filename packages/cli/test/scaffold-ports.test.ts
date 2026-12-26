@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
   buildComposeYaml,
   buildDevcontainerJson,
@@ -328,6 +329,30 @@ describe('entrypoint sshd bring-up overrideCommand (issue #20)', () => {
     }) as { overrideCommand?: boolean };
     if ('runArgs' in dc) throw new Error('expected compose-mode shape');
     expect(dc.overrideCommand).toBeUndefined();
+  });
+});
+
+describe('reserved ports of feature processes (issue #182)', () => {
+  it('image-mode runArgs reserve the managed port range', () => {
+    const dc = buildDevcontainerJson({ ...base, runtimeVersion: '1.12.0' });
+    if (!('runArgs' in dc)) throw new Error('expected image-mode shape');
+    expect(dc.runArgs).toContain(
+      '--sysctl=net.ipv4.ip_local_reserved_ports=47000-47099',
+    );
+  });
+
+  it('compose-mode reserves it on the workspace service only', () => {
+    const { services } = parse(
+      buildComposeYaml({
+        ...base,
+        runtimeVersion: '1.12.0',
+        services: [resolveService(expandCuratedService('postgres'))],
+      }),
+    ) as { services: Record<string, { sysctls?: Record<string, string> }> };
+    expect(services.workspace!.sysctls).toEqual({
+      'net.ipv4.ip_local_reserved_ports': '47000-47099',
+    });
+    expect(services.postgres!.sysctls).toBeUndefined();
   });
 });
 

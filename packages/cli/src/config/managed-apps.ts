@@ -20,6 +20,17 @@ export const MANAGED_APPS_DIR = path.join('.monoceros', 'apps');
 export const MANAGED_PORT_MIN = 47000;
 export const MANAGED_PORT_MAX = 47099;
 
+/**
+ * Sysctl for the workspace container that keeps the kernel from giving a
+ * managed port to an outgoing connection: the range lies inside Linux's default
+ * `ip_local_port_range`, and a connection holding one of its ports makes the
+ * managed process fail with EADDRINUSE. Listening on them stays possible.
+ */
+export const RESERVED_PORTS_SYSCTL = {
+  key: 'net.ipv4.ip_local_reserved_ports',
+  value: `${MANAGED_PORT_MIN}-${MANAGED_PORT_MAX}`,
+};
+
 /** Host-side path of a managed process's launch config. */
 export function managedLaunchConfigPath(
   name: string,
