@@ -17,6 +17,7 @@ import type {
   CatalogJsonTemplateRepo,
 } from '../catalog/catalog-json.js';
 import { matchMonocerosFeature } from '../util/ref.js';
+import { expandTemplateNames } from './template-names.js';
 
 /**
  * Workbench templates: prepared ymls `monoceros init --template=<name>`
@@ -30,10 +31,10 @@ import { matchMonocerosFeature } from '../util/ref.js';
  * what lands in `container-configs/` is an ordinary config file, edited and
  * re-applied like any other.
  *
- * Two placeholders are substituted on init, nothing else: the container name
- * and the runtime version. Keeping the file a real, complete yml is the
- * point: it can be read, diffed and hand-edited in the repo, and what the
- * builder gets is what they saw.
+ * Two placeholders are substituted on init: the container name and the runtime
+ * version. A template may also name a catalog component instead of spelling it
+ * out, and `template-names.ts` fills it in (ADR 0078). Everything written out in
+ * the file reaches the builder as they saw it.
  *
  * Two places hold them: `<MONOCEROS_HOME>/templates/workbenches/` first, then
  * the ones shipped with the CLI. A builder's own template therefore wins over
@@ -80,6 +81,16 @@ export interface TemplateLookup {
   monocerosHome?: string | undefined;
 }
 
+export interface RenderTemplateOptions extends TemplateLookup {
+  /**
+   * What the runtime placeholder becomes, the installed CLI's version by
+   * default. `sync` passes the one the workbench is pinned to, so the
+   * placeholder is never a difference (ADR 0076): moving the runtime is
+   * `upgrade`'s job.
+   */
+  runtimeVersion?: string | undefined;
+}
+
 /**
  * Template names from both directories, sorted and deduplicated. A name in
  * both appears once, and it is the builder's file that `renderWorkbenchTemplate`
@@ -104,7 +115,7 @@ export function listWorkbenchTemplates(opts: TemplateLookup = {}): string[] {
 export async function renderWorkbenchTemplate(
   template: string,
   containerName: string,
-  opts: TemplateLookup = {},
+  opts: RenderTemplateOptions = {},
 ): Promise<string> {
   // Reject a name that would escape a template dir before touching the
   // filesystem, the value comes straight off the command line.
@@ -124,17 +135,36 @@ export async function renderWorkbenchTemplate(
     );
   }
   const text = await fs.readFile(file, 'utf8');
-  return fillTemplatePlaceholders(text, containerName);
+  return expandNamesIn(
+    file,
+    fillTemplatePlaceholders(text, containerName, opts.runtimeVersion),
+    containerName,
+  );
 }
 
-/** Substitute the two placeholders, the only thing init changes in a template. */
+/** Fill in the components a template only names, or fail with the file's path. */
+async function expandNamesIn(
+  file: string,
+  text: string,
+  containerName: string,
+): Promise<string> {
+  try {
+    return await expandTemplateNames(text, containerName);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Invalid workbench template ${file}: ${msg}`);
+  }
+}
+
+/** Substitute the two placeholders. */
 export function fillTemplatePlaceholders(
   text: string,
   containerName: string,
+  runtimeVersion: string = DEFAULT_RUNTIME_VERSION,
 ): string {
   return text
     .replace(NAME_PLACEHOLDER, containerName)
-    .replace(RUNTIME_PLACEHOLDER, DEFAULT_RUNTIME_VERSION);
+    .replace(RUNTIME_PLACEHOLDER, runtimeVersion);
 }
 
 /**
@@ -162,7 +192,10 @@ export function setTemplateOriginLine(text: string, template: string): string {
   return lines.join('\n');
 }
 
-/** A template as read from disk, before its placeholders are filled. */
+/**
+ * A template as read from disk, its named components filled in and its
+ * placeholders still in place.
+ */
 export interface TemplateFile {
   name: string;
   file: string;
@@ -188,7 +221,11 @@ export async function readWorkbenchTemplates(
       byName.set(name, {
         name,
         file,
-        text: await fs.readFile(file, 'utf8'),
+        text: await expandNamesIn(
+          file,
+          await fs.readFile(file, 'utf8'),
+          '__MONOCEROS_NAME__',
+        ),
         local,
       });
     }

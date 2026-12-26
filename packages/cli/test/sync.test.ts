@@ -317,4 +317,32 @@ describe('runSync', () => {
     const raw = await fs.readFile(ymlPath(), 'utf8');
     expect(raw).toMatch(/^template: pod2$/m);
   });
+
+  it('leaves the pinned runtime alone when the template has the placeholder', async () => {
+    // The workbench is pinned to 1.5.0; moving it is `upgrade`'s job.
+    await runSync({
+      name: 'acme',
+      template: 'pod',
+      monocerosHome: home,
+      prefer: 'template',
+      logger: silent,
+    });
+    expect((await readYml()).runtimeVersion).toBe('1.5.0');
+  });
+
+  it('keeps the comment above a section where it is', async () => {
+    await fs.writeFile(
+      ymlPath(),
+      `schemaVersion: 1\nname: acme\nfeatures:\n  - ref: ${CLAUDE}\n    options:\n      permissionMode: auto\n\n# The servers.\nmcpServers:\n  - name: deepwiki\n`,
+    );
+    await runSync({
+      name: 'acme',
+      template: 'pod',
+      monocerosHome: home,
+      logger: silent,
+    });
+    expect(await fs.readFile(ymlPath(), 'utf8')).toMatch(
+      /# The servers\.\nmcpServers:/,
+    );
+  });
 });

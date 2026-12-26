@@ -4,13 +4,14 @@
 # https://getmonoceros.build/docs/concepts/configuration/
 #
 # What is in here: the Workbook, which keeps the discovery as plain files in
-# the project's own Git and shows it in the Workbook app, and the Monoceros
-# docs the technical brief reads the catalog from. That is enough to work an
-# idea into a brief, personas, journeys, a domain model, a design, a technical
-# brief and the stories and tasks to build. `init` asks which coding agent it
-# runs in. Everything else comes from the technical brief: the stack, the
-# repository's host and the build roles go in with `monoceros add-*` once it
-# has decided them.
+# the project's own Git and shows it in the Workbook app, the Monoceros docs
+# the technical brief reads the catalog from, and the three roles that build a
+# story. That is enough to work an idea into a brief, personas, journeys, a
+# domain model, a design, a technical brief and the stories and tasks to build.
+# `init` asks which coding agent it runs in. Everything else comes from the
+# technical brief: once it has decided the stack and the repository's host, the
+# Workbook app hands out a template with it, and `monoceros sync` brings this
+# workbench up to that.
 # https://getmonoceros.build/docs/features/workbook/
 
 schemaVersion: 1
@@ -28,6 +29,17 @@ features:
   # ships, so the workbench needs no language entry for it.
   # https://getmonoceros.build/docs/features/workbook/
   - ref: ghcr.io/getmonoceros/monoceros-features/workbook:1
+
+  # The three roles that build a story: the planner writes the plan, the
+  # developer executes it, the reviewer checks the result against it.
+  #
+  # Planning and reviewing carry the thinking, so they deserve the stronger
+  # model; implementing follows a plan that already names the files and the
+  # acceptance command, so a cheaper one does. `init` asks for the values once
+  # you have picked the agent; put them in monoceros-config.env to set them once
+  # for every workbench.
+  # https://getmonoceros.build/docs/features/agent-roles/
+  - ref: ghcr.io/getmonoceros/monoceros-features/agent-roles:1
 
 # The Monoceros docs and component catalog, which the technical brief reads to
 # map the stack onto a workbench.

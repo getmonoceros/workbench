@@ -511,13 +511,14 @@ describe('init --template', () => {
     ]);
   });
 
-  it('renders the shipped discovery-workbook template with the Workbook alone', async () => {
+  it('renders the shipped discovery-workbook template with the Workbook and the roles', async () => {
     const text = await renderWorkbenchTemplate('discovery-workbook', 'acme');
     const { config } = parseConfig(text);
-    // Minimal on purpose: the technical brief brings the stack, the code host
-    // and the roles once it has decided them.
+    // Minimal on purpose: the technical brief brings the stack and the code
+    // host once it has decided them.
     expect((config.features ?? []).map((f) => f.ref)).toEqual([
       'ghcr.io/getmonoceros/monoceros-features/workbook:1',
+      'ghcr.io/getmonoceros/monoceros-features/agent-roles:1',
     ]);
     expect(config.languages ?? []).toEqual([]);
     expect(config.services ?? []).toEqual([]);
@@ -598,6 +599,7 @@ describe('init coding agent question', () => {
     );
     expect(refs).toEqual([
       'ghcr.io/getmonoceros/monoceros-features/workbook:1',
+      'ghcr.io/getmonoceros/monoceros-features/agent-roles:1',
       'ghcr.io/getmonoceros/monoceros-features/opencode:1',
       'ghcr.io/getmonoceros/monoceros-features/copilot:1',
     ]);
@@ -673,6 +675,7 @@ describe('init coding agent question', () => {
     );
     expect(refs).toEqual([
       'ghcr.io/getmonoceros/monoceros-features/workbook:1',
+      'ghcr.io/getmonoceros/monoceros-features/agent-roles:1',
     ]);
   });
 });

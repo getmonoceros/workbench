@@ -737,12 +737,15 @@
     },
     {
       "name": "discovery-workbook",
-      "description": "What is in here: the Workbook, which keeps the discovery as plain files in the project's own Git and shows it in the Workbook app, and the Monoceros docs the technical brief reads the catalog from. That is enough to work an idea into a brief, personas, journeys, a domain model, a design, a technical brief and the stories and tasks to build. `init` asks which coding agent it runs in. Everything else comes from the technical brief: the stack, the repository's host and the build roles go in with `monoceros add-*` once it has decided them.",
+      "description": "What is in here: the Workbook, which keeps the discovery as plain files in the project's own Git and shows it in the Workbook app, the Monoceros docs the technical brief reads the catalog from, and the three roles that build a story. That is enough to work an idea into a brief, personas, journeys, a domain model, a design, a technical brief and the stories and tasks to build. `init` asks which coding agent it runs in. Everything else comes from the technical brief: once it has decided the stack and the repository's host, the Workbook app hands out a template with it, and `monoceros sync` brings this workbench up to that.",
       "languages": [],
       "services": [],
       "features": [
         {
           "name": "workbook"
+        },
+        {
+          "name": "agent-roles"
         }
       ],
       "mcpServers": [

@@ -71,8 +71,10 @@ explicit (`remove-*`).
 terminal and without `--prefer` (a script, `--yes`), conflicts abort and are
 listed rather than resolved silently; additions still apply. A whole new entry
 is appended through the same AST the `add-*` commands write, a changed value is
-set in place, and the `${VAR}` references the merge introduces are seeded blank
-into `<name>.env`, the same contract `init` and `add-*` keep. The builder then
+set in place, and the `${VAR}` references the merge introduces are seeded into
+`<name>.env`, a service's with its dev defaults and the rest blank, the same
+contract `init` and `add-*` keep (corrected in
+[ADR 0078](0078-a-template-may-name-a-component.md)). The builder then
 runs `monoceros apply <name>`.
 
 ## Consequences
@@ -81,6 +83,6 @@ runs `monoceros apply <name>`.
   template's header comments; the catalog headers `add-*` writes are not
   reproduced. The values are what matter for apply.
 - `sync` does not run the interactive credential prompt `add-*` offers; it
-  seeds the keys blank and names them, as `add-*` does under `--yes`.
+  seeds the keys and names the blank ones, as `add-*` does under `--yes`.
 - The source is a workbench template, not an arbitrary yml. For the discovery
   case, the technical brief's target is filed as a template first, then synced.

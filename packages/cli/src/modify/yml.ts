@@ -686,6 +686,14 @@ function agentsInDoc(doc: Document): Agent[] {
 }
 
 /**
+ * Give every coding agent the yml carries its lines in the `roles:` block, for
+ * an `agent-roles` entry that did not come through `addFeatureToDoc`.
+ */
+export function addInstalledAgentsToRoles(doc: Document): void {
+  for (const agent of agentsInDoc(doc)) addAgentToRoles(doc, agent);
+}
+
+/**
  * An agent added next to agent-roles gets its lines in the `roles:` block,
  * as `${VAR}` references, so it is asked for and configured like the agents
  * that were there first. Lines already there are left alone.

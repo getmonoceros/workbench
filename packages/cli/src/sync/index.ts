@@ -5,6 +5,7 @@ import {
   containerConfigPath,
   containerConfigsDir,
   containerEnvPath,
+  globalEnvPath,
   monocerosHome as defaultMonocerosHome,
   prettyPath,
 } from '../config/paths.js';
@@ -13,12 +14,20 @@ import {
   renderWorkbenchTemplate,
   setTemplateOriginLine,
 } from '../init/templates.js';
-import { ensureEnvGitignored, ensureEnvVars } from '../config/env-file.js';
+import {
+  ensureEnvGitignored,
+  ensureEnvVars,
+  readEnvFile,
+} from '../config/env-file.js';
+import { serviceEnvSeeds } from '../create/service-env.js';
 import {
   addAptPackagesToDoc,
+  addInstalledAgentsToRoles,
   addInstallUrlToDoc,
   addPortsToDoc,
+  relocateLeakedSectionComments,
 } from '../modify/yml.js';
+import { matchMonocerosFeature } from '../util/ref.js';
 import { diffConfigs, type SyncConflict } from './diff.js';
 
 /**
@@ -157,6 +166,7 @@ export async function runSync(input: SyncInput): Promise<SyncResult> {
   // The template, placeholders filled with this container's name/runtime.
   const templateText = await renderWorkbenchTemplate(template, input.name, {
     monocerosHome: home,
+    runtimeVersion: mine.runtimeVersion,
     ...(input.templatesDir ? { bundledDir: input.templatesDir } : {}),
   });
   const theirs = parseConfig(templateText, `template:${template}`).config;
@@ -204,6 +214,10 @@ export async function runSync(input: SyncInput): Promise<SyncResult> {
     resolved.set(conflict, choice);
   }
 
+  // A comment above a section can hang on the last entry before it. Put it back
+  // first, or it ends up above an entry appended there.
+  relocateLeakedSectionComments(doc);
+
   // Apply. Whole new entries append to their section; set members go through
   // the dedup-aware mutators; attributes and chosen template values are set in
   // place. Appending never shifts an existing entry's index, so the conflict
@@ -231,6 +245,19 @@ export async function runSync(input: SyncInput): Promise<SyncResult> {
         break;
     }
   }
+  // `agent-roles` out of a template names no agent when the template leaves the
+  // agent to the builder. The ones this workbench has get their model and
+  // effort lines, as `add-feature` writes them.
+  if (
+    diff.additions.some(
+      (a) =>
+        a.kind === 'feature' &&
+        matchMonocerosFeature((a.value as { ref: string }).ref)?.name ===
+          'agent-roles',
+    )
+  ) {
+    addInstalledAgentsToRoles(doc);
+  }
   for (const [conflict, choice] of resolved) {
     if (choice === 'template') doc.setIn(conflict.path, conflict.theirs);
   }
@@ -244,22 +271,41 @@ export async function runSync(input: SyncInput): Promise<SyncResult> {
   }
   await fs.writeFile(ymlPath, merged, 'utf8');
 
-  // Seed the `${VAR}` references the merged yml now carries into `<name>.env`,
-  // blank, so a missing credential surfaces as a key to fill rather than an
-  // apply that fails inside the container. Upsert: existing keys and values are
-  // left as they are. The refs are read from the parsed values, not the yml
-  // text, so a `${VAR}` literal in a comment is never mistaken for a credential.
-  const refs = envRefsIn(JSON.stringify(doc.toJSON()));
-  if (refs.length > 0) {
+  // Seed the `${VAR}` references the merged yml now carries into `<name>.env`:
+  // a service's with the dev defaults it ships with, as `init` and
+  // `add-service` do, everything else blank, so a missing credential surfaces
+  // as a key to fill rather than an apply that fails inside the container.
+  // Upsert: existing keys and values are left as they are. The refs are read
+  // from the parsed values, not the yml text, so a `${VAR}` literal in a
+  // comment is never mistaken for a credential.
+  const { services = [], ...rest } = doc.toJSON() as {
+    services?: { name: string; ref?: string }[];
+  };
+  const seeds: Record<string, string> = Object.assign(
+    Object.fromEntries(envRefsIn(JSON.stringify(rest)).map((v) => [v, ''])),
+    ...(services ?? []).map(serviceEnvSeeds),
+  );
+  if (Object.keys(seeds).length > 0) {
     await ensureEnvGitignored(containerConfigsDir(home));
-    const seeded = await ensureEnvVars(
+    const { added } = await ensureEnvVars(
       containerEnvPath(input.name, home),
       input.name,
-      refs,
+      seeds,
     );
-    if (seeded.added.length > 0) {
+    const withDefault = added.filter((key) => seeds[key]);
+    if (withDefault.length > 0) {
       logger.info(
-        `Seeded ${seeded.added.join(', ')} into ${input.name}.env — fill in the values before the next apply.`,
+        `Seeded ${withDefault.join(', ')} into ${input.name}.env (dev-defaults, change them there if needed).`,
+      );
+    }
+    // A value set once for every workbench is not the builder's to fill again.
+    const shared = readEnvFile(globalEnvPath(home));
+    const blank = added.filter(
+      (key) => !seeds[key] && !(shared[key] ?? '').trim(),
+    );
+    if (blank.length > 0) {
+      logger.info(
+        `Seeded ${blank.join(', ')} into ${input.name}.env, fill in the values before the next apply.`,
       );
     }
   }

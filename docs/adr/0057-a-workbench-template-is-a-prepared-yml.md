@@ -10,6 +10,8 @@
   `surface:` marker lives in),
   [ADR 0043](0043-opencode-roles-as-its-own-component.md) (a way of working
   ships as a component you choose)
+- Amended by: [ADR 0078](0078-a-template-may-name-a-component.md) (a template
+  may name a catalog component)
 
 ## Context
 

@@ -1076,7 +1076,7 @@ export async function runAddFeature(
 }
 
 /** A catalog MCP server as `add-mcp-server` writes it, if the catalog has it. */
-function mcpServerEntry(
+export function mcpServerEntry(
   catalog: Map<string, CatalogComponent>,
   server: string,
 ): { name: string; options: FeatureOptions; header: string } | undefined {
@@ -1253,7 +1253,7 @@ function unknownMcpConnectorMessage(
  * merges additively into an already-present entry; the rest keep the
  * overwrite-protected behavior (re-adding with different options errors).
  */
-async function resolveFeatureRefOrShortname(input: string): Promise<{
+export async function resolveFeatureRefOrShortname(input: string): Promise<{
   ref: string;
   defaultOptions: FeatureOptions;
   isPreset: boolean;
