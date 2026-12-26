@@ -44,7 +44,7 @@ published to GHCR), built on
 [`mcr.microsoft.com/devcontainers/typescript-node`](https://hub.docker.com/_/microsoft-vscode-devcontainers).
 Contents:
 
-- Debian Bookworm + Node 22 + pnpm + corepack
+- Debian Bookworm + Node 26 + pnpm + corepack
 - `gosu` for a clean user switch in the entrypoint
 - Standard dev tools from the base image: `git`, `curl`, `ssh`, `jq`,
   `make`

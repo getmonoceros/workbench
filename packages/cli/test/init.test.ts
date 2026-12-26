@@ -216,9 +216,9 @@ describe('runInit', () => {
     );
     const parsed = parseConfig(text);
     expect(parsed.config.name).toBe('sandbox');
-    // node is builtin; init surfaces its base-image version inline (node:22),
+    // node is builtin; init surfaces its base-image version inline (node:26),
     // which stays builtin at apply (no upstream feature install).
-    expect(parsed.config.languages).toEqual(['node:22']);
+    expect(parsed.config.languages).toEqual(['node:26']);
   });
 
   it('--with-mcp-servers writes an mcpServers: entry and seeds its credential blank', async () => {
@@ -284,7 +284,7 @@ describe('runInit', () => {
     expect(text).toMatch(
       / {2}- java:\n {6}version: 21\n {6}installMaven: true\n {6}installGradle: true\n/,
     );
-    expect(text).toMatch(/^ {2}- node:22$/m);
+    expect(text).toMatch(/^ {2}- node:26$/m);
     expect(text).toMatch(/^# Java: A JDK plus Maven and Gradle by default/m);
     // Every `<name>` in the prose is this container: the comments carry
     // commands, and a command with a placeholder in it has to be edited before
@@ -298,7 +298,7 @@ describe('runInit', () => {
     const parsed = parseConfig(text);
     expect(parsed.config.languages).toEqual([
       { java: { version: 21, installMaven: true, installGradle: true } },
-      'node:22',
+      'node:26',
     ]);
   });
 

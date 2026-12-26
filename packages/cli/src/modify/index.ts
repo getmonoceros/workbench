@@ -102,6 +102,7 @@ import {
 import { preflightHostPort } from '../proxy/port-check.js';
 import {
   BUILTIN_LANGUAGES,
+  builtinLanguageVersion,
   LANGUAGE_CATALOG,
   curatedServiceEnvDefaults,
   serviceArchitectureWarning,
@@ -322,10 +323,19 @@ export function runAddLanguage(input: AddLanguageInput): Promise<ModifyResult> {
   // catalog default) and the language's `surface: yml` options as the object
   // form, so the builder sees what's editable.
   const entry = LANGUAGE_CATALOG[spec.name];
-  const version = spec.version ?? entry?.defaultVersion;
   const options = entry?.ymlOptions;
-  return mutate(input, (doc) =>
-    addLanguageToDoc(doc, spec.name, {
+  return mutate(input, (doc) => {
+    // For a built-in language the version this workbench's own runtime ships,
+    // so that asking for plain `node` never installs a second one.
+    const pinned = doc.get('runtimeVersion');
+    const version =
+      spec.version ??
+      builtinLanguageVersion(
+        spec.name,
+        typeof pinned === 'string' ? pinned : undefined,
+      ) ??
+      entry?.defaultVersion;
+    return addLanguageToDoc(doc, spec.name, {
       ...(version !== undefined ? { version } : {}),
       ...(options && Object.keys(options).length > 0 ? { options } : {}),
       // Same header `init` writes: one page per language, whatever version
@@ -334,8 +344,8 @@ export function runAddLanguage(input: AddLanguageInput): Promise<ModifyResult> {
         spec.name,
         FEATURE_HEADER_WIDTH,
       ).map((l) => substituteName(l, input.name)),
-    }),
-  );
+    });
+  });
 }
 
 export async function runAddService(

@@ -226,6 +226,36 @@ describe('runUpgrade', () => {
     );
   });
 
+  describe('a pinned language the new runtime no longer ships (ADR 0077)', () => {
+    const notes = () => messages.filter((m) => m.includes('installed as a'));
+    const upgradeNode = async (spec: string, from: string, to: string) => {
+      await writeFile(
+        ymlPath('demo'),
+        `schemaVersion: 1\nruntimeVersion: ${from}\nname: demo\nlanguages:\n  - ${spec}\n`,
+      );
+      await runUpgrade(base({ name: 'demo', version: to }));
+      return readFile(ymlPath('demo'), 'utf8');
+    };
+
+    it('says so and leaves the pin alone', async () => {
+      const yml = await upgradeNode('node:22', '1.12.0', '1.13.0');
+      expect(yml).toContain('- node:22');
+      expect(notes()).toEqual([
+        "warn:Runtime 1.13.0 ships Node.js 26, but 'demo' pins node:22, so Node.js 22 is now installed as a feature. " +
+          'To use the one the runtime ships, change node:22 to node:26 in demo.yml and run `monoceros apply demo`.',
+      ]);
+    });
+
+    it('stays quiet when nothing changes for the builder', async () => {
+      await upgradeNode('node', '1.12.0', '1.13.0');
+      await upgradeNode('node:26', '1.12.0', '1.13.0');
+      await upgradeNode('node:24', '1.12.0', '1.13.0');
+      await upgradeNode('node:22', '1.11.0', '1.12.0');
+      await upgradeNode('node:22', '1.13.0', '1.13.1');
+      expect(notes()).toEqual([]);
+    });
+  });
+
   it('refreshes ALL containers (rebuild) and stamps the run when no name is given', async () => {
     await writeFile(ymlPath('alpha'), 'schemaVersion: 1\nname: alpha\n');
     await writeFile(ymlPath('beta'), 'schemaVersion: 1\nname: beta\n');

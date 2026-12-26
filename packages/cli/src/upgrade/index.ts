@@ -9,7 +9,14 @@ import {
 } from '../config/paths.js';
 import { markUpgraded } from '../config/machine-state.js';
 import { ensureEnvVars } from '../config/env-file.js';
-import { compareRuntimeVersions } from '../create/catalog.js';
+import { parseConfig } from '../config/io.js';
+import { solutionConfigToCreateOptions } from '../config/transform.js';
+import {
+  builtinLanguageVersion,
+  compareRuntimeVersions,
+  LANGUAGE_CATALOG,
+  parseLanguageSpec,
+} from '../create/catalog.js';
 import { upgradeServices, type ServiceUpgrade } from './services.js';
 import { isWorkspaceRunning, spawnDocker } from '../devcontainer/compose.js';
 import { type DockerExec } from '../proxy/index.js';
@@ -237,6 +244,9 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<number> {
     if (withRuntime !== raw) {
       bumped += 1;
       logger.info(`Pinned '${name}' to runtime ${pinVersion}.`);
+      for (const line of noLongerBuiltin(name, raw, ymlPath, pinVersion)) {
+        (logger.warn ?? logger.info)(line);
+      }
     }
     // Services move with their descriptor (#139): a newer version is merged
     // into the entry, keeping the builder's own edits. An entry from before
@@ -313,6 +323,41 @@ export async function runUpgrade(opts: UpgradeOptions): Promise<number> {
     );
   }
   return worstExit;
+}
+
+/**
+ * One line per language the yml pins to the version the old runtime shipped
+ * and the new one does not (ADR 0077). `init` writes that version into every
+ * yml, so the builder rarely chose it. The pin still holds: `apply` installs
+ * the version as a feature, and this says so instead of leaving it unnoticed.
+ */
+function noLongerBuiltin(
+  name: string,
+  yml: string,
+  ymlPath: string,
+  to: string,
+): string[] {
+  const { languages, runtimeVersion: from } = solutionConfigToCreateOptions(
+    parseConfig(yml, ymlPath).config,
+  );
+  if (!from) return [];
+  return languages.flatMap((raw) => {
+    const spec = parseLanguageSpec(raw);
+    if (!spec?.version) return [];
+    const now = builtinLanguageVersion(spec.name, to);
+    if (
+      now === undefined ||
+      now === spec.version ||
+      builtinLanguageVersion(spec.name, from) !== spec.version
+    ) {
+      return [];
+    }
+    const label = LANGUAGE_CATALOG[spec.name]!.displayName;
+    return [
+      `Runtime ${to} ships ${label} ${now}, but '${name}' pins ${raw}, so ${label} ${spec.version} is now installed as a feature. ` +
+        `To use the one the runtime ships, change ${raw} to ${spec.name}:${now} in ${name}.yml and run \`monoceros apply ${name}\`.`,
+    ];
+  });
 }
 
 /** `(2 upgraded, 1 left for you, 1 retagged)`, or nothing when all are zero. */

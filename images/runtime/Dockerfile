@@ -4,11 +4,12 @@
 # devcontainer-typescript-node base.
 #
 # The base image provides:
-#   - Debian Bookworm with Node 22 + corepack + pnpm
+#   - Debian Bookworm with Node 26 + npm + pnpm
 #   - non-root `node` user with passwordless sudo
 #   - common dev tools (git, curl, jq, ssh, …)
 #
 # We add:
+#   - corepack and Yarn 1, which the Node 26 base no longer carries
 #   - iptables tooling + entrypoint that can install an egress
 #     allowlist (opt-in via MONOCEROS_EGRESS=enforce; default off —
 #     see ADR 0002 for context on why it's not enabled by default)
@@ -31,16 +32,19 @@
 # image. They come in per container as devcontainer features so the
 # yml-Profile is explicit about what's installed.
 
-FROM mcr.microsoft.com/devcontainers/typescript-node:22-bookworm
+# A new Node major here also needs an entry in `builtinVersions` of
+# components/languages/node/component.yml: the CLI reads from there which Node
+# a pinned runtime ships (ADR 0077).
+FROM mcr.microsoft.com/devcontainers/typescript-node:26-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 USER root
 
-# Node 22.23.4 (October 2026 security release) ahead of the base image.
+# Node 26.15.0 (December 2026 security release) ahead of the base image.
 # Swaps only the node binary; skipped once the base ships this version or
 # newer, so a later base can never be downgraded. Remove once it has caught up.
-ARG NODE_SECURITY_VERSION=22.23.4
+ARG NODE_SECURITY_VERSION=26.15.0
 ARG TARGETARCH
 RUN set -eu; \
     if dpkg --compare-versions "$(node -p process.versions.node)" ge "$NODE_SECURITY_VERSION"; then exit 0; fi; \
@@ -53,15 +57,22 @@ RUN set -eu; \
     rm "$f"; \
     node --version
 
+# Node 26 no longer bundles corepack, and its base image dropped Yarn. A project
+# with `packageManager` in its package.json relies on the first, plenty of
+# projects on the second, so both stay where the Node 22 image had them.
+# npm's corepack package also links pnpm and yarn; `corepack disable` removes
+# those again, so switching corepack on stays the project's decision, as before.
+RUN npm install -g --prefix /usr/local --no-audit --no-fund corepack \
+ && corepack disable --install-directory /usr/local/bin \
+ && npm install -g --prefix /usr/local --no-audit --no-fund yarn@1 \
+ && npm cache clean --force \
+ && corepack --version \
+ && yarn --version
+
 # shellcheck is not ours to use: it is what OpenCode's bash language
 # server shells out to for diagnostics. Without it the server starts,
 # reports nothing, and the silence looks like the feature being off.
 # Every container has shell scripts, and the package is small.
-#
-# libbrotli1 takes the bookworm-security fix for the Brotli decoder
-# (CVE-2026-111497, the same bug as in Node) ahead of the base image; curl
-# and git over HTTPS decode with it. --only-upgrade does nothing once the
-# base ships the fix. Remove once it has caught up.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       iptables \
@@ -71,7 +82,6 @@ RUN apt-get update \
       openssh-server \
       socat \
       shellcheck \
- && apt-get install -y --no-install-recommends --only-upgrade libbrotli1 \
  && rm -rf /var/lib/apt/lists/*
 
 # Harden sshd for the IDE attach point (ADR 0022). A drop-in under

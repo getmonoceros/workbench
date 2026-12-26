@@ -315,6 +315,26 @@ describe('add-*/remove-* against the yml', () => {
     expect(yml).toContain('- python:latest');
   });
 
+  it.each([
+    ['1.12.0', '- node:22'],
+    ['1.13.0', '- node:26'],
+  ])(
+    'runAddLanguage writes the node that runtime %s ships (ADR 0077)',
+    async (runtime, line) => {
+      await writeYml(
+        'demo',
+        `schemaVersion: 1\nruntimeVersion: ${runtime}\nname: demo\n`,
+      );
+      await runAddLanguage({
+        ...baseOpts,
+        name: 'demo',
+        language: 'node',
+        monocerosHome: home,
+      });
+      expect(await ymlOf('demo')).toContain(line);
+    },
+  );
+
   it('runAddLanguage surfaces the object form for a language with yml options (java)', async () => {
     await writeYml('jdemo', 'schemaVersion: 1\nname: jdemo\n');
     const result = await runAddLanguage({

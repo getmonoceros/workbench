@@ -259,11 +259,13 @@ export interface LanguageEntry {
   ymlOptions?: Readonly<Record<string, string | number | boolean>>;
   /**
    * Version rendered inline in the yml (`name:<defaultVersion>`) so the
-   * builder sees where to edit it. For a builtin language this is the
-   * base-image version: pinning exactly it stays builtin (no feature install
-   * — see `resolveFeatures`); a different version triggers the feature.
+   * builder sees where to edit it. For a builtin language this is what the
+   * newest runtime ships; an older one can ship another, see
+   * `builtinLanguageVersion`.
    */
   defaultVersion?: string;
+  /** Runtime version → the language version it ships from there on. */
+  builtinVersions?: Readonly<Record<string, string>>;
   /**
    * VS Code extensions to recommend in the `.code-workspace` when this
    * language is present (ADR 0016). See descriptor.ts for the cross-editor
@@ -349,9 +351,9 @@ function descriptorSelector(c: CatalogComponent): string {
 }
 
 // `node` is in the base runtime image (descriptor `language.builtin: true`),
-// so the bare entry `languages: [node]` installs nothing extra. Versioned
-// node — `node:20` — bypasses the builtin set and goes through the upstream
-// feature, because the base image's node version isn't otherwise selectable.
+// so the bare entry `languages: [node]` installs nothing extra. A version the
+// workbench's runtime does not ship goes through the upstream feature, see
+// `builtinLanguageVersion`.
 export const BUILTIN_LANGUAGES = new Set<string>(
   [...DESCRIPTORS.values()]
     .filter((c) => c.category === 'language' && c.descriptor.language?.builtin)
@@ -377,6 +379,9 @@ export const LANGUAGE_CATALOG: Readonly<Record<string, LanguageEntry>> =
           ...(Object.keys(ymlOptions).length > 0 ? { ymlOptions } : {}),
           ...(c.descriptor.language!.defaultVersion !== undefined
             ? { defaultVersion: c.descriptor.language!.defaultVersion }
+            : {}),
+          ...(c.descriptor.language!.builtinVersions
+            ? { builtinVersions: c.descriptor.language!.builtinVersions }
             : {}),
           ...(c.descriptor.language!.vscodeExtensions
             ? { vscodeExtensions: c.descriptor.language!.vscodeExtensions }
@@ -404,6 +409,28 @@ export const LANGUAGE_CATALOG: Readonly<Record<string, LanguageEntry>> =
         return [key, entry];
       }),
   );
+
+/**
+ * The version of a built-in language that the workbench's pinned runtime
+ * ships, or `undefined` for a language no runtime ships (ADR 0077). Without a
+ * pin, or while `MONOCEROS_BASE_IMAGE_OVERRIDE` replaces the pinned image, the
+ * pin says nothing about the image that runs, and the newest one counts.
+ */
+export function builtinLanguageVersion(
+  name: string,
+  runtimeVersion?: string,
+): string | undefined {
+  const overridden = !!process.env.MONOCEROS_BASE_IMAGE_OVERRIDE?.trim();
+  return Object.entries(LANGUAGE_CATALOG[name]?.builtinVersions ?? {})
+    .sort(([a], [b]) => compareRuntimeVersions(a, b))
+    .filter(
+      ([since]) =>
+        overridden ||
+        !runtimeVersion ||
+        compareRuntimeVersions(runtimeVersion, since) >= 0,
+    )
+    .at(-1)?.[1];
+}
 
 /**
  * Language entries in a container yml may carry an optional

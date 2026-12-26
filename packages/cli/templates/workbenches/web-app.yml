@@ -24,7 +24,7 @@ languages:
   # Node.js: Built into the runtime image. A bare `node` installs nothing
   # extra; pin a different major with `node:<version>`.
   # https://getmonoceros.build/docs/languages/node/
-  - node:22
+  - node:26
 
   # Java: A JDK plus Maven and Gradle by default, where the upstream feature
   # installs only the JDK, so this is build-ready as it stands. The JDK major

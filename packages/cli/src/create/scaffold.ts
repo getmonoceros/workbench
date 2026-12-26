@@ -23,6 +23,7 @@ import { writeDiscovery } from './discovery-atlassian.js';
 import { writeFeatureSkillsCleanup } from './feature-skills.js';
 import {
   BUILTIN_LANGUAGES,
+  builtinLanguageVersion,
   curatedServiceTools,
   LANGUAGE_CATALOG,
   serviceEntryFor,
@@ -621,12 +622,13 @@ export function resolveFeatures(opts: CreateOptions): ResolvedFeature[] {
     const entry = LANGUAGE_CATALOG[parsed.name];
     if (!entry) continue;
     // A builtin language stays builtin (no feature install) when it carries
-    // no version OR exactly the base-image version (`node` / `node:22`). Any
-    // other version (`node:20`) goes through the upstream feature like the
-    // rest.
+    // no version OR exactly the version the pinned runtime ships. Any other
+    // version goes through the upstream feature like the rest.
     if (
       BUILTIN_LANGUAGES.has(parsed.name) &&
-      (parsed.version === undefined || parsed.version === entry.defaultVersion)
+      (parsed.version === undefined ||
+        parsed.version ===
+          builtinLanguageVersion(parsed.name, opts.runtimeVersion))
     ) {
       continue;
     }

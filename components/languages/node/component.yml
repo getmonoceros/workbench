@@ -5,8 +5,13 @@ description: 'Built into the runtime image. A bare `node` installs nothing extra
 language:
   feature: ghcr.io/devcontainers/features/node:1
   builtin: true
-  defaultVersion: 22
-  versions: [lts, latest, 22, 20]
+  defaultVersion: 26
+  # The Node each runtime image ships, from that runtime version on. The image is
+  # pinned per workbench, so an older one keeps its own entry here for good.
+  builtinVersions:
+    1.0.0: 22
+    1.13.0: 26
+  versions: [lts, latest, 26, 24, 22]
   # npm's download cache is content-addressed and safe for concurrent use, so
   # one copy serves every workbench and survives `apply`. node_modules itself
   # lives in the project checkout and needs nothing here.

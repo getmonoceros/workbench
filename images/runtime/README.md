@@ -1,7 +1,7 @@
 # Monoceros Runtime Image
 
 A thin layer on top of
-`mcr.microsoft.com/devcontainers/typescript-node:22-bookworm`. It adds
+`mcr.microsoft.com/devcontainers/typescript-node:26-bookworm`. It adds
 two things:
 
 1. **Claude Code CLI preinstalled** — saves the ~5–10 seconds that

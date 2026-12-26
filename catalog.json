@@ -62,12 +62,13 @@
       "displayName": "Node.js",
       "description": "Built into the runtime image. A bare `node` installs nothing extra; pin a different major with `node:<version>`.",
       "options": [],
-      "defaultVersion": "22",
+      "defaultVersion": "26",
       "versions": [
         "lts",
         "latest",
-        "22",
-        "20"
+        "26",
+        "24",
+        "22"
       ]
     },
     {
@@ -772,7 +773,7 @@
       "name": "web-app",
       "description": "What is in here: a web application with a Node front end, a Java back end, Postgres behind it and Keycloak for the logins. `init` asks which coding agent works on it. Every part is a starting point: swap a language, drop a service, or add your repo with `monoceros add-repo`, which brings its provider's CLI along.",
       "languages": [
-        "node:22",
+        "node:26",
         "java:latest"
       ],
       "services": [

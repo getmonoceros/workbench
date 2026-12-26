@@ -133,11 +133,21 @@ export const LanguageBlockSchema = z.object({
    * Version shown inline in the generated yml (`name:<defaultVersion>`), so
    * the builder sees where to edit it. Should equal the upstream feature's
    * real default to stay behavior-neutral. For a `builtin` language it is the
-   * base-image version; pinning that exact version stays builtin (no feature
-   * install), only a different version triggers the upstream feature.
-   * Coerced to string so bare YAML numbers (`defaultVersion: 22`) work.
+   * version the newest runtime image ships, the last of `builtinVersions`.
+   * Coerced to string so bare YAML numbers (`defaultVersion: 26`) work.
    */
   defaultVersion: z.coerce.string().optional(),
+  /**
+   * For a `builtin` language, the version each runtime image ships: a runtime
+   * version mapped to the language version it ships from there on. This
+   * catalog travels with the CLI while the image is pinned per workbench
+   * (ADR 0017), so one value cannot describe both an old and a new image.
+   * Pinning exactly the version the workbench's own runtime ships installs
+   * nothing; any other goes through the upstream feature (ADR 0077).
+   */
+  builtinVersions: z
+    .record(z.string().regex(/^\d+\.\d+\.\d+$/), z.coerce.string())
+    .optional(),
   /**
    * Versions the upstream feature accepts (docs/UX only, not enforced).
    * Coerced to string so authors can write bare YAML numbers

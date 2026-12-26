@@ -2,6 +2,7 @@ import { loadDescriptorCatalogSync } from '../catalog/load-sync.js';
 import type { FeatureBlock } from '../catalog/descriptor.js';
 import {
   BUILTIN_LANGUAGES,
+  builtinLanguageVersion,
   LANGUAGE_CATALOG,
   compareRuntimeVersions,
   parseLanguageSpec,
@@ -64,7 +65,7 @@ export function unmetFeatureRequirements(input: RequirementInput): string[] {
       );
     }
     for (const [lang, range] of Object.entries(req.languages ?? {})) {
-      const version = languageVersion(lang, input.languages);
+      const version = languageVersion(lang, input);
       if (version === null) {
         out.push(
           `The ${feature} feature needs ${lang} ${range}, but this workbench has no ${lang}. ` +
@@ -89,12 +90,16 @@ export function unmetFeatureRequirements(input: RequirementInput): string[] {
  */
 function languageVersion(
   lang: string,
-  specs: readonly string[],
+  input: RequirementInput,
 ): string | undefined | null {
-  const entry = specs
+  const entry = input.languages
     .map(parseLanguageSpec)
     .find((s) => s !== null && s.name === lang);
-  const fallback = LANGUAGE_CATALOG[lang]?.defaultVersion;
+  const fallback =
+    builtinLanguageVersion(
+      lang,
+      input.runtimeOverride ? undefined : input.runtimeVersion,
+    ) ?? LANGUAGE_CATALOG[lang]?.defaultVersion;
   if (entry) return entry.version ?? fallback;
   return BUILTIN_LANGUAGES.has(lang) ? fallback : null;
 }
