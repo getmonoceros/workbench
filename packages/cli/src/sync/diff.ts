@@ -1,3 +1,4 @@
+import { deriveRepoName } from '../create/scaffold.js';
 import type { SolutionConfig } from '../config/schema.js';
 
 /**
@@ -135,6 +136,33 @@ function diffFields(
   }
 }
 
+/** A repo URL as two spellings of it compare: without `.git` or a slash at the end. */
+function repoUrl(entry: Record<string, unknown>): string {
+  return String(entry['url'])
+    .replace(/\/+$/, '')
+    .replace(/\.git$/, '');
+}
+
+/** The folder a repo is cloned into; without a `path:` the URL names it. */
+function repoPath(entry: Record<string, unknown>): string {
+  return typeof entry['path'] === 'string'
+    ? entry['path']
+    : deriveRepoName(repoUrl(entry));
+}
+
+/**
+ * Where the yml has the template's repo: under the same path, or, when the
+ * template asks for no path, wherever the builder cloned it.
+ */
+function findRepo(
+  mine: readonly Record<string, unknown>[],
+  theirs: Record<string, unknown>,
+): number {
+  const byPath = mine.findIndex((e) => repoPath(e) === repoPath(theirs));
+  if (byPath !== -1 || theirs['path'] !== undefined) return byPath;
+  return mine.findIndex((e) => repoUrl(e) === repoUrl(theirs));
+}
+
 /** The config arrays matched by a natural identity key. */
 const IDENTITY_ARRAYS = [
   { section: 'features', id: 'ref', kind: 'feature' as const },
@@ -257,9 +285,12 @@ export function diffConfigs(
     const mineArr = asArray(mine[section as keyof SolutionConfig]);
     const theirArr = asArray(theirs[section as keyof SolutionConfig]);
     for (const theirEntry of theirArr) {
-      const key = theirEntry[id];
+      const key = kind === 'repo' ? repoPath(theirEntry) : theirEntry[id];
       const name = readableId(kind, String(key));
-      const mineIdx = mineArr.findIndex((e) => e[id] === key);
+      const mineIdx =
+        kind === 'repo'
+          ? findRepo(mineArr, theirEntry)
+          : mineArr.findIndex((e) => e[id] === key);
       if (mineIdx === -1) {
         out.additions.push({
           path: [section],
@@ -269,14 +300,17 @@ export function diffConfigs(
         });
         continue;
       }
-      diffFields(
-        [section, mineIdx],
-        mineArr[mineIdx]!,
-        theirEntry,
-        out,
-        new Set([id]),
-        [section, name],
-      );
+      const skip = new Set<string>([id]);
+      if (
+        kind === 'repo' &&
+        repoUrl(mineArr[mineIdx]!) === repoUrl(theirEntry)
+      ) {
+        skip.add('url');
+      }
+      diffFields([section, mineIdx], mineArr[mineIdx]!, theirEntry, out, skip, [
+        section,
+        name,
+      ]);
     }
   }
 

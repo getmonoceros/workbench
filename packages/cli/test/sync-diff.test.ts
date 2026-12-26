@@ -157,4 +157,36 @@ describe('diffConfigs', () => {
       },
     ]);
   });
+
+  it('knows a repo with and without .git, and in the folder the builder chose', () => {
+    const theirs = cfg({ repos: [{ url: 'https://github.com/acme/shop' }] });
+    for (const mine of [
+      { url: 'https://github.com/acme/shop.git' },
+      { url: 'https://github.com/acme/shop', path: 'shop' },
+      { url: 'https://github.com/acme/shop.git', path: 'apps/shop' },
+    ]) {
+      const diff = diffConfigs(cfg({ repos: [mine] }), theirs);
+      expect(diff).toEqual({ additions: [], conflicts: [] });
+    }
+  });
+
+  it('keeps two repos without a path apart', () => {
+    const diff = diffConfigs(
+      cfg({ repos: [{ url: 'https://github.com/acme/api.git' }] }),
+      cfg({ repos: [{ url: 'https://github.com/acme/shop.git' }] }),
+    );
+    expect(diff.conflicts).toEqual([]);
+    expect(diff.additions).toMatchObject([
+      { kind: 'repo', label: 'repos: shop' },
+    ]);
+  });
+
+  it('asks when another repo already sits in the folder', () => {
+    const diff = diffConfigs(
+      cfg({ repos: [{ url: 'https://github.com/other/shop.git' }] }),
+      cfg({ repos: [{ url: 'https://github.com/acme/shop.git' }] }),
+    );
+    expect(diff.additions).toEqual([]);
+    expect(diff.conflicts).toMatchObject([{ label: 'repos.shop.url' }]);
+  });
 });
