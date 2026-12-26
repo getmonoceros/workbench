@@ -345,4 +345,80 @@ describe('runSync', () => {
       /# The servers\.\nmcpServers:/,
     );
   });
+
+  describe('the values a template brings', () => {
+    const ROLES = `schemaVersion: 1
+name: __MONOCEROS_NAME__
+runtimeVersion: __MONOCEROS_RUNTIME_VERSION__
+features:
+  - ref: agent-roles
+mcpServers:
+  - name: github
+    options:
+      token: \${GITHUB_MCP_TOKEN}
+`;
+    const envFile = () =>
+      readEnvFile(path.join(home, 'container-configs', 'acme.env'));
+    const sync = async (opts: Partial<Parameters<typeof runSync>[0]> = {}) => {
+      await fs.writeFile(
+        path.join(home, 'templates', 'workbenches', 'roles.yml'),
+        ROLES,
+      );
+      const asked: string[] = [];
+      const lines: string[] = [];
+      const log = (m: string) => void lines.push(m);
+      await runSync({
+        name: 'acme',
+        template: 'roles',
+        monocerosHome: home,
+        logger: { info: log, success: log, warn: log },
+        promptEnv: true,
+        askEnvValue: async ({ envVar }) => {
+          asked.push(envVar);
+          return envVar === 'AGENT_ROLES_CLAUDE_PLANNER_MODEL' ? 'opus' : '';
+        },
+        ...opts,
+      });
+      return { asked, lines: lines.join('\n') };
+    };
+
+    it('are asked for, and the answers land in the env file', async () => {
+      const { asked, lines } = await sync();
+      expect(asked).toEqual([
+        'AGENT_ROLES_CLAUDE_PLANNER_MODEL',
+        'AGENT_ROLES_CLAUDE_PLANNER_EFFORT',
+        'AGENT_ROLES_CLAUDE_DEVELOPER_MODEL',
+        'AGENT_ROLES_CLAUDE_DEVELOPER_EFFORT',
+        'AGENT_ROLES_CLAUDE_REVIEWER_MODEL',
+        'AGENT_ROLES_CLAUDE_REVIEWER_EFFORT',
+        'GITHUB_MCP_TOKEN',
+      ]);
+      expect(envFile().AGENT_ROLES_CLAUDE_PLANNER_MODEL).toBe('opus');
+      expect(envFile().AGENT_ROLES_CLAUDE_PLANNER_EFFORT).toBe('');
+      // the prompt's summary names the empty ones, not a second line
+      expect(lines).not.toContain('Seeded');
+    });
+
+    it('are not asked for when the shared or the own env file has them', async () => {
+      await fs.writeFile(
+        path.join(home, 'monoceros-config.env'),
+        'AGENT_ROLES_CLAUDE_REVIEWER_MODEL=fable\n',
+      );
+      await fs.writeFile(
+        path.join(home, 'container-configs', 'acme.env'),
+        'GITHUB_MCP_TOKEN=mine\n',
+      );
+      const { asked } = await sync();
+      expect(asked).toHaveLength(5);
+      expect(asked).not.toContain('AGENT_ROLES_CLAUDE_REVIEWER_MODEL');
+      expect(envFile().GITHUB_MCP_TOKEN).toBe('mine');
+    });
+
+    it('are only named with --yes', async () => {
+      const { asked, lines } = await sync({ promptEnv: undefined, yes: true });
+      expect(asked).toEqual([]);
+      expect(lines).toContain('AGENT_ROLES_CLAUDE_PLANNER_MODEL');
+      expect(lines).toContain('fill in the values before the next apply');
+    });
+  });
 });

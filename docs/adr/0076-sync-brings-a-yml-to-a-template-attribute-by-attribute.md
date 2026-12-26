@@ -82,7 +82,11 @@ runs `monoceros apply <name>`.
 - A new entry copied from the template carries its fields but not the
   template's header comments; the catalog headers `add-*` writes are not
   reproduced. The values are what matter for apply.
-- `sync` does not run the interactive credential prompt `add-*` offers; it
-  seeds the keys and names the blank ones, as `add-*` does under `--yes`.
+- `sync` runs the prompt `init` and `add-*` run, for the keys its additions
+  brought into the env file and that neither env file has a value for. With
+  `--yes` or without a terminal it names the blank ones. (Until
+  [#187](https://github.com/getmonoceros/workbench/issues/187) it never asked.
+  A template that names `agent-roles` then left the model and effort of every
+  role empty, and the roles ran on the session's model.)
 - The source is a workbench template, not an arbitrary yml. For the discovery
   case, the technical brief's target is filed as a template first, then synced.

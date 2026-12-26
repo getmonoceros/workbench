@@ -19,7 +19,15 @@ import {
   ensureEnvVars,
   readEnvFile,
 } from '../config/env-file.js';
+import { loadDescriptorCatalog } from '../catalog/load.js';
 import { serviceEnvSeeds } from '../create/service-env.js';
+import {
+  collectEnvPromptCandidates,
+  collectMcpEnvPromptCandidates,
+  promptAndWriteEnvValues,
+  shouldPromptForEnv,
+} from '../init/env-prompt.js';
+import { loadFeatureManifestSummary } from '../init/manifest.js';
 import {
   addAptPackagesToDoc,
   addInstalledAgentsToRoles,
@@ -75,6 +83,14 @@ export interface SyncInput {
   interactive?: boolean;
   /** Injected conflict resolver. Tests. */
   askConflict?: (conflict: SyncConflict) => Promise<'mine' | 'template'>;
+  /** Force the prompt for new env values on or off, past the TTY check. Tests. */
+  promptEnv?: boolean;
+  /** Injected answer to that prompt. Tests. */
+  askEnvValue?: (candidate: {
+    envVar: string;
+    feature: string;
+    description: string;
+  }) => Promise<string | undefined>;
   /** Override the shipped template dir. Tests. */
   templatesDir?: string;
 }
@@ -287,21 +303,48 @@ export async function runSync(input: SyncInput): Promise<SyncResult> {
   );
   if (Object.keys(seeds).length > 0) {
     await ensureEnvGitignored(containerConfigsDir(home));
-    const { added } = await ensureEnvVars(
-      containerEnvPath(input.name, home),
-      input.name,
-      seeds,
-    );
+    const envPath = containerEnvPath(input.name, home);
+    const { added } = await ensureEnvVars(envPath, input.name, seeds);
     const withDefault = added.filter((key) => seeds[key]);
     if (withDefault.length > 0) {
       logger.info(
         `Seeded ${withDefault.join(', ')} into ${input.name}.env (dev-defaults, change them there if needed).`,
       );
     }
-    // A value set once for every workbench is not the builder's to fill again.
     const shared = readEnvFile(globalEnvPath(home));
+    // Ask for the ones a feature or an MCP server brought, as `init` and
+    // `add-*` do. The prompt's own summary names those still empty.
+    const asked = new Set<string>();
+    if (input.promptEnv ?? shouldPromptForEnv(input.yes)) {
+      const { config } = parseConfig(merged, ymlPath);
+      const candidates = [
+        ...collectEnvPromptCandidates(
+          config.features ?? [],
+          loadFeatureManifestSummary,
+        ),
+        ...collectMcpEnvPromptCandidates(
+          config.mcpServers ?? [],
+          await loadDescriptorCatalog(),
+        ),
+      ].filter((c) => {
+        if (!added.includes(c.envVar) || asked.has(c.envVar)) return false;
+        asked.add(c.envVar);
+        return true;
+      });
+      await promptAndWriteEnvValues(candidates, envPath, input.name, {
+        interactive: true,
+        name: input.name,
+        globalEnvPath: prettyPath(globalEnvPath(home)),
+        containerEnvPath: prettyPath(envPath),
+        globalValues: shared,
+        ...(input.askEnvValue ? { ask: input.askEnvValue } : {}),
+        output: (line) => logger.info(line),
+        success: (line) => logger.success(line),
+      });
+    }
+    // A value set once for every workbench is not the builder's to fill again.
     const blank = added.filter(
-      (key) => !seeds[key] && !(shared[key] ?? '').trim(),
+      (key) => !seeds[key] && !asked.has(key) && !(shared[key] ?? '').trim(),
     );
     if (blank.length > 0) {
       logger.info(
