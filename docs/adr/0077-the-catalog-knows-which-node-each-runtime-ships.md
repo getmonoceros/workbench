@@ -57,7 +57,7 @@ install as a feature, what `requires` compares against, and which version
 the move to 1.13.0, that workbench gets Node 22 installed as a feature on top of
 the image. `init` wrote the pin, so the builder may not know about it, but the
 yml is the source of truth, and changing a major version under a project is not
-the CLI's call. `upgrade` names the line to change instead.
+the CLI's call. `upgrade` names the command that does it instead.
 
 **The image keeps corepack and Yarn 1.** The Node 26 base has neither. A project
 with `packageManager` in its `package.json` relies on corepack, so the Dockerfile

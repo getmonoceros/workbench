@@ -242,7 +242,7 @@ describe('runUpgrade', () => {
       expect(yml).toContain('- node:22');
       expect(notes()).toEqual([
         "warn:Runtime 1.13.0 ships Node.js 26, but 'demo' pins node:22, so Node.js 22 is now installed as a feature. " +
-          'To use the one the runtime ships, change node:22 to node:26 in demo.yml and run `monoceros apply demo`.',
+          'To use the one the runtime ships, run `monoceros add-language demo node:26`, then `monoceros apply demo`.',
       ]);
     });
 

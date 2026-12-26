@@ -355,7 +355,7 @@ function noLongerBuiltin(
     const label = LANGUAGE_CATALOG[spec.name]!.displayName;
     return [
       `Runtime ${to} ships ${label} ${now}, but '${name}' pins ${raw}, so ${label} ${spec.version} is now installed as a feature. ` +
-        `To use the one the runtime ships, change ${raw} to ${spec.name}:${now} in ${name}.yml and run \`monoceros apply ${name}\`.`,
+        `To use the one the runtime ships, run \`monoceros add-language ${name} ${spec.name}:${now}\`, then \`monoceros apply ${name}\`.`,
     ];
   });
 }

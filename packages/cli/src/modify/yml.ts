@@ -86,8 +86,34 @@ function languageEntryName(item: unknown): string | undefined {
 }
 
 /**
- * Add a language to `languages[]`. Idempotent by language NAME (`java` and
- * `java:17` are the same language). Mirrors `init`: with `surface: yml`
+ * Put `version` on an existing `languages[]` item, in the form the item has.
+ * Edits the nodes in place, so comments and other options stay. Returns
+ * whether anything changed.
+ */
+function setLanguageVersion(
+  item: unknown,
+  name: string,
+  version: string,
+): boolean {
+  if (isScalar(item)) {
+    const spec = `${name}:${version}`;
+    if (item.value === spec) return false;
+    item.value = spec;
+    return true;
+  }
+  const inner = isMap(item) ? item.items[0]?.value : undefined;
+  if (!isMap(inner)) return false;
+  if (String(inner.get('version')) === version) return false;
+  // `21` like `init` writes it; anything with a dot stays a string, because
+  // `3.10` as a number is 3.1.
+  inner.set('version', /^\d+$/.test(version) ? Number(version) : version);
+  return true;
+}
+
+/**
+ * Add a language to `languages[]`. One entry per language NAME (`java` and
+ * `java:17` are the same language): an existing one stays as it is, unless
+ * `replaceVersion` (the version the builder typed) asks for another. Mirrors `init`: with `surface: yml`
  * options the entry is the object form (`- java:\n    version: …\n
  * installMaven: …`), otherwise the bare `name:version` string.
  */
@@ -96,12 +122,18 @@ export function addLanguageToDoc(
   name: string,
   opts: {
     version?: string;
+    replaceVersion?: string;
     options?: Record<string, string | number | boolean>;
     headerLines?: readonly string[];
   } = {},
 ): boolean {
   const seq = ensureSeq(doc, 'languages');
-  if (seq.items.some((i) => languageEntryName(i) === name)) return false;
+  const existing = seq.items.find((i) => languageEntryName(i) === name);
+  if (existing !== undefined) {
+    return opts.replaceVersion !== undefined
+      ? setLanguageVersion(existing, name, opts.replaceVersion)
+      : false;
+  }
   const { version, options, headerLines } = opts;
   let node;
   if (options && Object.keys(options).length > 0) {

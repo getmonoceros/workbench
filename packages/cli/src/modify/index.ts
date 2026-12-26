@@ -337,6 +337,7 @@ export function runAddLanguage(input: AddLanguageInput): Promise<ModifyResult> {
       entry?.defaultVersion;
     return addLanguageToDoc(doc, spec.name, {
       ...(version !== undefined ? { version } : {}),
+      ...(spec.version !== undefined ? { replaceVersion: spec.version } : {}),
       ...(options && Object.keys(options).length > 0 ? { options } : {}),
       // Same header `init` writes: one page per language, whatever version
       // this entry pins.

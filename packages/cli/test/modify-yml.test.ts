@@ -369,6 +369,51 @@ describe('add-*/remove-* against the yml', () => {
     ]);
   });
 
+  describe('runAddLanguage with a version for a language that is there', () => {
+    const add = (language: string) =>
+      runAddLanguage({
+        ...baseOpts,
+        name: 'repin',
+        language,
+        monocerosHome: home,
+      });
+    const yml = (...entry: string[]) =>
+      [
+        'schemaVersion: 1',
+        'name: repin',
+        'languages:',
+        '  # keep me',
+        ...entry,
+        '  - go:latest',
+        '',
+      ].join('\n');
+
+    it.each([
+      ['node:26', ['  - node:22 # why'], ['  - node:26 # why']],
+      ['node:26', ['  - node'], ['  - node:26']],
+      [
+        'java:21',
+        ['  - java:', '      version: 17 # LTS', '      installMaven: false'],
+        ['  - java:', '      version: 21 # LTS', '      installMaven: false'],
+      ],
+      [
+        'java:21',
+        ['  - java:', '      installMaven: false'],
+        ['  - java:', '      installMaven: false', '      version: 21'],
+      ],
+      [
+        'python:3.10',
+        ['  - python:', '      version: "3.9"'],
+        ['  - python:', '      version: "3.10"'],
+      ],
+    ])('%s changes only the version', async (spec, before, after) => {
+      await writeYml('repin', yml(...before));
+      expect((await add(spec)).status).toBe('updated');
+      expect(await ymlOf('repin')).toBe(yml(...after));
+      expect((await add(spec)).status).toBe('no-change');
+    });
+  });
+
   it('runAddService expands a curated name into a full object block', async () => {
     await writeYml('demo', 'schemaVersion: 1\nname: demo\n');
     const result = await runAddService({

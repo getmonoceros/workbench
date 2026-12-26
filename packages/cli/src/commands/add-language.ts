@@ -7,7 +7,7 @@ export const addLanguageCommand = defineCommand({
     name: 'add-language',
     group: 'edit',
     description:
-      'Add a language toolchain (devcontainer feature) to the container config. Idempotent.',
+      'Add a language toolchain (devcontainer feature) to the container config, or change its version (`node:26`). Idempotent.',
   },
   args: {
     name: {
@@ -19,7 +19,7 @@ export const addLanguageCommand = defineCommand({
     language: {
       type: 'positional',
       description:
-        'Language identifier from the feature whitelist (e.g. python, java, rust).',
+        'Language identifier from the feature whitelist (e.g. python, java:21, rust). A version replaces the one in the yml.',
       required: true,
     },
   },
