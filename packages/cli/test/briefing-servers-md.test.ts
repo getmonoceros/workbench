@@ -1,5 +1,13 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { generateServersMd } from '../src/briefing/servers-md.js';
+import {
+  generateServersMd,
+  LAUNCH_CONFIG_GITIGNORE,
+} from '../src/briefing/servers-md.js';
+import { globalGitignoreContent } from '../src/create/scaffold.js';
 
 describe('.monoceros/servers.md generator', () => {
   it('always briefs the launch config, with an add-port step when no ports exist', () => {
@@ -150,5 +158,50 @@ describe('.monoceros/servers.md generator', () => {
     );
     expect(md).toContain('--no-follow');
     expect(md).toContain('--follow');
+  });
+
+  // The launch config is ignored container-wide on purpose, so that a
+  // repository somebody brought along stays as it is. The briefing said only
+  // that the file travels with the app, so an agent found out from `git add`.
+  it('says when the launch config goes into the repository', () => {
+    const md = generateServersMd({ containerName: 'demo', ports: [3000] });
+    expect(md).toContain(LAUNCH_CONFIG_GITIGNORE.join('\n'));
+    expect(md).toMatch(/\*\*A new project\*\*[^*]+without asking/);
+    expect(md).toMatch(/\*\*Any other repository\*\*: ask the user once/);
+    expect(md).toMatch(/Never take it in with `git add -f`/);
+    expect(md).toMatch(/without the lines takes\s+`git add -u`/);
+  });
+
+  // Against real git: the two-line form ADR 0027 and the docs had named never
+  // worked, and no test noticed.
+  it('takes exactly the launch config back in, and only with the lines', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'monoceros-launch-'));
+    try {
+      const repo = path.join(root, 'app');
+      const excludes = path.join(root, 'global-gitignore');
+      mkdirSync(path.join(repo, '.monoceros'), { recursive: true });
+      writeFileSync(excludes, globalGitignoreContent(undefined));
+      writeFileSync(path.join(repo, '.monoceros/launch.json'), '{}');
+      writeFileSync(path.join(repo, '.monoceros/other'), '');
+      const git = (...args: string[]) =>
+        execFileSync(
+          'git',
+          ['-c', `core.excludesFile=${excludes}`, '-C', repo, ...args],
+          { encoding: 'utf8' },
+        );
+      const seen = () =>
+        git('ls-files', '--others', '--exclude-standard').trim().split('\n');
+      git('init', '-q');
+      expect(seen()).toEqual(['']);
+
+      writeFileSync(
+        path.join(repo, '.gitignore'),
+        `${LAUNCH_CONFIG_GITIGNORE.join('\n')}\n`,
+      );
+      expect(seen()).toEqual(['.gitignore', '.monoceros/launch.json']);
+      expect(() => git('add', '.monoceros/launch.json')).not.toThrow();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

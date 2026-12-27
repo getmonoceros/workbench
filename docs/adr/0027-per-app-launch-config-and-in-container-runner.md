@@ -84,11 +84,18 @@ env?, default? }`, at most one `default`. `command` is a single string run
 - **Container-global gitignore.** A `core.excludesFile`
   (`.monoceros/global-gitignore`, wired in post-create) excludes `.monoceros/`
   from every repo in the container, so the per-app config dir does not pollute
-  the app repo by default. Opting into versioning is per app via the app's own
-  `.gitignore` (`.monoceros/*` + `!.monoceros/launch.json`, or `!.monoceros/`).
-  A single-file re-include while the directory is globally excluded does not
-  work (git does not descend into an excluded dir), hence the `*` + `!file`
-  form.
+  the app repo by default: the file is created by Monoceros, and a repository
+  somebody brought along must not change because of it. Opting into versioning
+  is per app via the app's own `.gitignore`, with three lines: `!.monoceros/`,
+  `.monoceros/*`, `!.monoceros/launch.json`. The first one is required: git
+  does not descend into an excluded directory and would never reach the others.
+
+- **Who opts in** (added 2026-12-27). A new project gets the lines and the file
+  without a question. In a repository that existed before, the agent asks once,
+  when it creates the file, and leaves the repository alone on a no. The rule
+  is in the briefing (`servers.md`). Rejected: dropping the global exclusion,
+  because the file would then show up in every existing repository, and
+  `git add -f`, because `git add` keeps refusing the path on later changes.
 
 ## Consequences
 

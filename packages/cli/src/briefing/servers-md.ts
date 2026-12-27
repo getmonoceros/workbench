@@ -1,6 +1,18 @@
 import type { AgentsMdInput } from './agents-md.js';
 
 /**
+ * What an app's own `.gitignore` needs so that git takes `launch.json` in
+ * spite of the container-global `.monoceros/` (ADR 0027). The first line is
+ * the one that is easy to leave out: git does not look into an excluded
+ * directory, so without it the other two have no effect.
+ */
+export const LAUNCH_CONFIG_GITIGNORE = [
+  '!.monoceros/',
+  '.monoceros/*',
+  '!.monoceros/launch.json',
+] as const;
+
+/**
  * Generates `.monoceros/servers.md` — the "Running a long-running
  * server" chapter, imported by AGENTS.md instead of sitting in it.
  *
@@ -115,6 +127,34 @@ export function generateServersMd(
     '`./mvnw spring-boot:run`, `python manage.py runserver`, `go run .`, …).',
     'Do not force a language-specific one. `<app>` is the path under',
     '`projects/`; `port` must be a port exposed on the container.',
+  );
+  lines.push('');
+  lines.push(
+    'Git ignores `.monoceros/` in every repository of this container, so that',
+    'nothing appears in a repository whose owner did not ask for it. `git add`',
+    'therefore refuses `launch.json` until the `.gitignore` next to that',
+    '`.monoceros/` directory takes it back in, with all three lines:',
+  );
+  lines.push('');
+  lines.push('```');
+  lines.push(...LAUNCH_CONFIG_GITIGNORE);
+  lines.push('```');
+  lines.push('');
+  lines.push(
+    'Whether the file belongs in the repository depends on the project:',
+    '',
+    '- **The lines are there, or the file is tracked**: commit it with your',
+    '  change, without asking. A tracked file without the lines takes',
+    '  `git add -u`, plain `git add` refuses it.',
+    '- **A new project**, one without a commit or one you started here: add the',
+    '  lines and commit both, without asking.',
+    '- **Any other repository**: ask the user once, when you create the file,',
+    '  whether it should go in. On a yes add the lines and commit both. On a no,',
+    '  or when you cannot ask, leave the repository as it is and say that the',
+    '  file exists in this workbench only.',
+    '',
+    'Never take it in with `git add -f`: plain `git add` then keeps refusing the',
+    'path on every later change.',
   );
   lines.push('');
   lines.push(
