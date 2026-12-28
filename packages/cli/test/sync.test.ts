@@ -421,4 +421,36 @@ mcpServers:
       expect(lines).toContain('fill in the values before the next apply');
     });
   });
+
+  // An entry without a version means OpenCode 1. The version a template brings
+  // is a move to a new major, so the builder decides it.
+  it('does not move an OpenCode without a version to 2.x unasked', async () => {
+    const ref = 'ghcr.io/getmonoceros/monoceros-features/opencode:1';
+    const ymlFile = path.join(home, 'container-configs', 'acme.yml');
+    await fs.writeFile(
+      ymlFile,
+      `schemaVersion: 1\nname: acme\nfeatures:\n  - ref: ${ref}\n    options:\n      theme: tokyonight\n`,
+    );
+    await fs.writeFile(
+      path.join(home, 'templates', 'workbenches', 'pod.yml'),
+      'schemaVersion: 1\nname: __MONOCEROS_NAME__\nfeatures:\n  - ref: opencode\n    options:\n      theme: tokyonight\n',
+    );
+    const version = async () =>
+      (await readYml()).features?.[0]?.options?.['version'];
+    const run = (prefer?: 'mine' | 'template') =>
+      runSync({
+        name: 'acme',
+        template: 'pod',
+        monocerosHome: home,
+        yes: true,
+        logger: silent,
+        ...(prefer ? { prefer } : {}),
+      });
+
+    await expect(run()).rejects.toThrow(/version/);
+    await run('mine');
+    expect(await version()).toBeUndefined();
+    await run('template');
+    expect(await version()).toBe('2');
+  });
 });

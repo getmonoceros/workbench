@@ -141,8 +141,10 @@ The rules matter more than the questions:
 ## 4. Hand it to the planner
 
 Delegate to the `agent-roles-planner` subagent: the Agent tool in Claude Code,
-the task tool in OpenCode, and in Copilot by asking for the
-`agent-roles-planner` agent by name. It starts with an empty context: it sees
+the `subagent` tool in OpenCode (`task` in OpenCode 1), and in Copilot by asking
+for the `agent-roles-planner` agent by name. Where the call returns before the
+planner is done, as in OpenCode 2, end your turn and wait for its report. It
+starts with an empty context: it sees
 your prompt and the files it reads, nothing of this conversation. So the prompt
 has to carry everything, or it is lost.
 

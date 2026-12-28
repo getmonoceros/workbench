@@ -36,6 +36,7 @@ import {
   relocateLeakedSectionComments,
 } from '../modify/yml.js';
 import { matchMonocerosFeature } from '../util/ref.js';
+import type { SolutionConfig } from '../config/schema.js';
 import { diffConfigs, type SyncConflict } from './diff.js';
 
 /**
@@ -146,6 +147,26 @@ function envRefsIn(text: string): string[] {
   return [...out];
 }
 
+/**
+ * The config with the options spelled out that a feature entry leaves open and
+ * a new entry would get another value for. A template that brings such a value
+ * is then a conflict the builder decides, not an addition: an OpenCode entry
+ * without a version means 1.x, and sync must not move it to 2.x unasked.
+ */
+function withImpliedOptions(config: SolutionConfig): SolutionConfig {
+  if (!config.features) return config;
+  return {
+    ...config,
+    features: config.features.map((feature) => {
+      const implied = loadFeatureManifestSummary(
+        feature.ref,
+      )?.optionsMeantByAbsence;
+      if (!implied || Object.keys(implied).length === 0) return feature;
+      return { ...feature, options: { ...implied, ...feature.options } };
+    }),
+  };
+}
+
 export async function runSync(input: SyncInput): Promise<SyncResult> {
   const home = input.monocerosHome ?? defaultMonocerosHome();
   const logger = input.logger ?? defaultLogger();
@@ -187,7 +208,7 @@ export async function runSync(input: SyncInput): Promise<SyncResult> {
   });
   const theirs = parseConfig(templateText, `template:${template}`).config;
 
-  const diff = diffConfigs(mine, theirs);
+  const diff = diffConfigs(withImpliedOptions(mine), theirs);
 
   if (
     diff.additions.length === 0 &&

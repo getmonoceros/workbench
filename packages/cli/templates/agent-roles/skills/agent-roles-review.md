@@ -33,8 +33,10 @@ until they say.
 
 Read the plan's **Reply to the user in** field, so the verdict comes back in the
 user's language. Then delegate to the `agent-roles-reviewer` subagent (the Agent
-tool in Claude Code, the task tool in OpenCode, in Copilot by asking for the
-`agent-roles-reviewer` agent by name):
+tool in Claude Code, the `subagent` tool in OpenCode (`task` in OpenCode 1), in
+Copilot by asking for the `agent-roles-reviewer` agent by name). Where the call
+returns before the reviewer is done, as in OpenCode 2, end your turn and wait
+for its report:
 
     Review the change against the plan at <the plan's absolute path>.
     Establish the facts first: run the plan's acceptance command, read

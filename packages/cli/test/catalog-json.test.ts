@@ -231,6 +231,7 @@ mcpServer:
       'key',
       'type',
       'default',
+      'initial',
       'description',
       'surface',
       'proposals',

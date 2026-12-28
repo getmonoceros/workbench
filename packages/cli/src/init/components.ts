@@ -56,15 +56,14 @@ function featureRef(d: Descriptor): string {
   return `ghcr.io/getmonoceros/monoceros-features/${d.id}:${major}`;
 }
 
-/** The `surface: yml` option defaults written into a feature's yml block. */
+/** The `surface: yml` option values written into a new feature's yml block. */
 function surfaceYmlDefaults(
   d: Descriptor,
 ): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   for (const [key, spec] of Object.entries(d.options)) {
-    if (spec.surface === 'yml' && spec.default !== undefined) {
-      out[key] = spec.default;
-    }
+    const value = spec.initial ?? spec.default;
+    if (spec.surface === 'yml' && value !== undefined) out[key] = value;
   }
   return out;
 }

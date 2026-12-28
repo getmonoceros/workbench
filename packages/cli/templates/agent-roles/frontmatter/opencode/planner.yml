@@ -48,4 +48,13 @@ permission:
     'pnpm install*': deny
     'yarn add*': deny
     'pip install*': deny
+    # The paths every agent is kept out of, repeated from opencode.json: the
+    # `'*': allow` above comes after the rules there.
+    '*{{WORKSPACE}}/home': deny
+    '*{{WORKSPACE}}/home/*': deny
+    '*{{WORKSPACE}}/data': deny
+    '*{{WORKSPACE}}/data/*': deny
+    '*{{WORKSPACE}}/.devcontainer': deny
+    '*{{WORKSPACE}}/.devcontainer/*': deny
+    '*.monoceros/git-credentials*': deny
   task: deny

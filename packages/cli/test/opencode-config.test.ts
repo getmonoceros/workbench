@@ -455,4 +455,155 @@ describe('writeOpencodeConfig', () => {
     });
     expect(existsSync(cfgPath())).toBe(false);
   });
+
+  describe('OpenCode 2', () => {
+    const conf = (...p: string[]): string =>
+      path.join(dir, 'home', '.config', 'opencode', ...p);
+    const json = async (file: string): Promise<Record<string, unknown>> =>
+      JSON.parse(await fsp.readFile(file, 'utf8'));
+    const external = async (): Promise<Record<string, unknown>> =>
+      ((await read()).permission as Record<string, Record<string, unknown>>)
+        .external_directory!;
+
+    // It allows everything outside the project on its own; the last matching
+    // rule wins, so the one that asks has to come first.
+    it('asks for access outside the workspace, before every other rule', async () => {
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2' },
+      });
+      const ext = await external();
+      expect(Object.keys(ext)[0]).toBe('*');
+      expect(ext['*']).toBe('ask');
+      expect(ext[`/workspaces/${NAME}/*`]).toBe('allow');
+      expect(ext[`/workspaces/${NAME}/home/*`]).toBe('deny');
+    });
+
+    it('lets the agent read its own output files and its skills', async () => {
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2' },
+      });
+      const ext = await external();
+      expect(ext['~/.local/share/opencode/shell/*']).toBe('allow');
+      expect(ext['~/.config/opencode/skills/*']).toBe('allow');
+    });
+
+    // Its shell tool does not check the paths of a command, so a `cat` would
+    // read what the read tool is denied.
+    it("closes the denied paths in the shell, behind the builder's rules", async () => {
+      await fsp.mkdir(conf(), { recursive: true });
+      await fsp.writeFile(
+        cfgPath(),
+        JSON.stringify({ permission: { bash: { 'rm *': 'ask' } } }),
+      );
+      const bash = async (): Promise<Record<string, unknown>> =>
+        ((await read()).permission as Record<string, Record<string, unknown>>)
+          .bash!;
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2' },
+      });
+      const rules = await bash();
+      expect(Object.keys(rules)[0]).toBe('rm *');
+      expect(rules['*.monoceros/git-credentials*']).toBe('deny');
+      for (const closed of ['home', 'data', '.devcontainer']) {
+        expect(rules[`*/workspaces/${NAME}/${closed}/*`], closed).toBe('deny');
+      }
+
+      await fsp.writeFile(
+        cfgPath(),
+        JSON.stringify({ permission: { bash: 'ask' } }),
+      );
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2' },
+      });
+      expect(Object.entries(await bash())[0]).toEqual(['*', 'ask']);
+    });
+
+    it('writes no such rule for OpenCode 1, which asks on its own', async () => {
+      for (const version of ['', '1', '1.19.5']) {
+        await writeOpencodeConfig(dir, NAME, { [OPENCODE_REF]: { version } });
+        expect(await external()).not.toHaveProperty(['*']);
+      }
+    });
+
+    it("moves the rule to the front of a 1.x file and keeps a builder's own", async () => {
+      await writeOpencodeConfig(dir, NAME, { [OPENCODE_REF]: {} });
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2' },
+      });
+      expect(Object.keys(await external())[0]).toBe('*');
+
+      const cfg = await read();
+      (
+        cfg.permission as Record<string, Record<string, unknown>>
+      ).external_directory!['*'] = 'allow';
+      await fsp.writeFile(cfgPath(), JSON.stringify(cfg));
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2' },
+      });
+      expect((await external())['*']).toBe('allow');
+    });
+
+    it('writes the theme into cli.json and leaves the rest of it alone', async () => {
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2', theme: 'tokyonight' },
+      });
+      expect(await json(conf('cli.json'))).toEqual({
+        $schema: 'https://opencode.ai/v2/cli.json',
+        theme: { name: 'tokyonight' },
+      });
+      expect(existsSync(conf('tui.json'))).toBe(false);
+
+      await fsp.writeFile(
+        conf('cli.json'),
+        JSON.stringify({ theme: { name: 'x', mode: 'dark' }, mouse: false }),
+      );
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2', theme: 'catppuccin' },
+      });
+      expect(await json(conf('cli.json'))).toEqual({
+        theme: { name: 'catppuccin', mode: 'dark' },
+        mouse: false,
+      });
+    });
+
+    // The TUI writes the theme picked in it to the same key.
+    it('leaves a theme picked in the TUI alone when the option is empty', async () => {
+      await fsp.mkdir(conf(), { recursive: true });
+      const picked = JSON.stringify({ theme: { name: 'gruvbox' } });
+      await fsp.writeFile(conf('cli.json'), picked);
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2', theme: '' },
+      });
+      expect(await fsp.readFile(conf('cli.json'), 'utf8')).toBe(picked);
+    });
+
+    it('does not touch a cli.json it cannot read', async () => {
+      await fsp.mkdir(conf(), { recursive: true });
+      await fsp.writeFile(conf('cli.json'), '{ broken');
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2', theme: 'tokyonight' },
+      });
+      expect(await fsp.readFile(conf('cli.json'), 'utf8')).toBe('{ broken');
+    });
+
+    // OpenCode 2 takes the terminal settings of 1.x over once, as long as
+    // there is no cli.json. Writing one first would cost the builder those.
+    it('leaves the takeover of 1.x settings to the first start after a move', async () => {
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '1', theme: 'tokyonight' },
+      });
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2', theme: 'catppuccin' },
+      });
+      expect(existsSync(conf('cli.json'))).toBe(false);
+      expect((await json(conf('tui.json'))).theme).toBe('catppuccin');
+    });
+
+    it('registers no language servers, which it would not run', async () => {
+      await writeOpencodeConfig(dir, NAME, {
+        [OPENCODE_REF]: { version: '2', lsp: true },
+      });
+      expect((await read()).lsp).toBeUndefined();
+    });
+  });
 });

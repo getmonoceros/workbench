@@ -5,6 +5,7 @@ import { editDistance } from '../util/edit-distance.js';
 import { matchMonocerosFeature } from '../util/ref.js';
 import { workbenchRoot } from '../config/paths.js';
 import { mergeJson } from './copilot-settings.js';
+import { opencodeMajor } from './opencode-config.js';
 import type { CreateOptions } from './types.js';
 
 /**
@@ -558,6 +559,9 @@ export async function writeAgentRoles(
     'model',
   );
   reportIgnoredSettings(resolved.roles, agents);
+  const opencode = opencodeMajor(
+    str(featureOptions(opts.features, 'opencode'), 'version'),
+  );
 
   for (const agent of agents) {
     const layout = agentLayout(targetDir, agent);
@@ -581,6 +585,10 @@ export async function writeAgentRoles(
         agent,
         opencodeFallback,
       );
+      // OpenCode 2 reads the variant as part of the model.
+      if (agent === 'opencode' && opencode === 2 && settings.effort) {
+        settings.model = `${settings.model}#${settings.effort}`;
+      }
       await fsp.writeFile(
         path.join(layout.agentsDir, `${PREFIX}${role}${layout.agentSuffix}`),
         renderAgent(agent, front, body, settings, vars),
@@ -602,9 +610,13 @@ export async function writeAgentRoles(
     }
 
     if (layout.pluginsDir) {
-      // OpenCode has no hook command; this plugin runs the guard instead.
+      // OpenCode has no hook command; this plugin runs the guard instead. The
+      // two majors have different plugin APIs, and neither loads the other's.
       const plugin = await readTemplate(
-        path.join(templates, 'opencode-plugin.js'),
+        path.join(
+          templates,
+          opencode === 2 ? 'opencode-plugin-v2.js' : 'opencode-plugin.js',
+        ),
       );
       await pruneStale(layout.pluginsDir, plugin ? [OPENCODE_PLUGIN] : []);
       if (plugin !== undefined) {
@@ -644,8 +656,10 @@ export async function writeAgentRoles(
       Object.fromEntries(
         ROLES.map((role) => [
           `${PREFIX}${role}`,
-          roleSettings(resolved.roles, role, 'opencode', opencodeFallback)
-            .effort,
+          opencode === 2
+            ? ''
+            : roleSettings(resolved.roles, role, 'opencode', opencodeFallback)
+                .effort,
         ]),
       ),
     );
@@ -739,7 +753,8 @@ function renderAgent(
     'MODEL_LINE',
     settings.model && `model: ${settings.model}`,
   );
-  // OpenCode's variant is not a frontmatter field; it goes to opencode.json.
+  // OpenCode's variant is no field of its own: OpenCode 1 takes it from
+  // opencode.json, OpenCode 2 as part of the model.
   front = fillLine(
     front,
     'EFFORT_LINE',
@@ -762,6 +777,7 @@ function templateVars(containerName: string): Record<string, string> {
     PLANS_DIR: plansDir(containerName),
     ROLES_MATCH,
     PLANS_MATCH,
+    WORKSPACE: `/workspaces/${containerName}`,
     GUARD: `${rolesDir(containerName)}/guard.mjs`,
   };
 }
@@ -883,7 +899,9 @@ async function pruneStale(dir: string, keep: readonly string[]): Promise<void> {
 }
 
 /**
- * Merge each role's variant into `opencode.json`'s `agent` block.
+ * Merge each role's variant into `opencode.json`'s `agent` block, for
+ * OpenCode 1. OpenCode 2 drops a variant that stands there without a model, so
+ * it gets `provider/model#variant` in the agent file and nothing here.
  *
  * Not the frontmatter: OpenCode's markdown agents document `description`,
  * `mode`, `model`, `temperature` and `permission`, and `variant` is not among

@@ -185,9 +185,16 @@ const WRITE_TOOLS = new Set([
   'write',
   'str_replace_editor',
   'apply_patch',
+  'patch',
 ]);
-/** Tool names that run a shell command. */
-const SHELL_TOOLS = new Set(['Bash', 'bash', 'powershell']);
+/** Tool names that run a shell command. OpenCode 2 calls it `shell`. */
+const SHELL_TOOLS = new Set(['Bash', 'bash', 'shell', 'powershell']);
+
+/**
+ * Tool names that schedule work. OpenCode 2 can run a shell command later, and
+ * by then nothing asks this guard: the run has no role.
+ */
+const SCHEDULE_TOOLS = new Set(['automation_create', 'automation_update']);
 
 /** Is `file` the directory `dir` or something under it? */
 function inside(file, dir) {
@@ -287,6 +294,11 @@ if (WRITE_TOOLS.has(tool)) {
   if (rules.bash.some((rule) => matches(rule, command))) {
     deny(rules.bashReason, agent);
   }
+} else if (SCHEDULE_TOOLS.has(tool)) {
+  deny(
+    'A role schedules nothing. Name what should run later in your report.',
+    agent,
+  );
 }
 
 process.exit(0);

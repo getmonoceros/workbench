@@ -62,6 +62,11 @@ export interface FeatureManifestSummary {
   optionTypes: Record<string, 'string' | 'boolean'>;
   /** `default` from each option, keyed by name (used by briefing whenOption). */
   optionDefaults: Record<string, string | boolean>;
+  /**
+   * What a yml entry without the option means, for the options a new entry
+   * gets another value for (`initial` in the descriptor).
+   */
+  optionsMeantByAbsence?: Record<string, string | boolean | number>;
   /** Free-text per-feature notes rendered above the `- ref:` line. */
   usageNotes: string[];
   /** Optional briefing block for `AGENTS.md`. */
@@ -120,6 +125,7 @@ export function loadFeatureManifestSummary(
   const optionTypes: Record<string, 'string' | 'boolean'> = {};
   const optionDefaults: Record<string, string | boolean> = {};
   const optionNames: string[] = [];
+  const optionsMeantByAbsence: Record<string, string | boolean | number> = {};
   for (const [key, spec] of Object.entries(descriptor.options)) {
     optionNames.push(key);
     // `surface: env` options are the credential/config hints (the old
@@ -131,6 +137,9 @@ export function loadFeatureManifestSummary(
     optionTypes[key] = spec.type === 'boolean' ? 'boolean' : 'string';
     if (typeof spec.default === 'string' || typeof spec.default === 'boolean') {
       optionDefaults[key] = spec.default;
+    }
+    if (spec.initial !== undefined && spec.default !== undefined) {
+      optionsMeantByAbsence[key] = spec.default;
     }
   }
 
@@ -183,6 +192,7 @@ export function loadFeatureManifestSummary(
     optionNames,
     optionTypes,
     optionDefaults,
+    optionsMeantByAbsence,
     usageNotes: descriptor.usageNotes,
     ...(briefing ? { briefing } : {}),
     ...(descriptor.feature?.examplePlugin

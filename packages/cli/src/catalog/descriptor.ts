@@ -68,6 +68,13 @@ const OptionValueSchema = z.union([z.string(), z.boolean(), z.number()]);
 export const OptionSpecSchema = z.object({
   type: OptionTypeSchema,
   default: OptionValueSchema.optional(),
+  /**
+   * What `init` and `add-feature` write into a new entry, when that is not
+   * what a yml without the option means (`default`). It moves new workbenches
+   * to a new value and leaves the existing ones where they are: OpenCode's
+   * `version` is `2` for a new entry and `1` for a yml that never named one.
+   */
+  initial: OptionValueSchema.optional(),
   description: z.string().optional(),
   surface: SurfaceSchema.default('silent'),
   /** Suggested values (rendered as devcontainer `proposals`). */
@@ -703,6 +710,24 @@ export const DescriptorSchema = z
       }
       if (data.deploy.requires !== undefined) {
         validateDeployRequires(data.deploy.requires, data.id, ctx);
+      }
+    }
+
+    // `initial` is a value written into a feature's yml block, next to the
+    // `default` it differs from. Anywhere else it would silently do nothing.
+    for (const [key, spec] of Object.entries(data.options)) {
+      if (spec.initial === undefined) continue;
+      if (
+        data.category !== 'feature' ||
+        spec.surface !== 'yml' ||
+        spec.default === undefined
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['options', key, 'initial'],
+          message:
+            'initial is only allowed on a feature option with `surface: yml` and a `default`',
+        });
       }
     }
 

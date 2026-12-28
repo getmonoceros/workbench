@@ -113,6 +113,25 @@ options:
     expect(opt.surface).toBe('silent');
   });
 
+  it('rejects an `initial` that would never reach a yml', async () => {
+    await writeDescriptor(
+      'features',
+      'demo',
+      `
+id: demo
+category: feature
+displayName: Demo
+description: Demo
+options:
+  version: { type: string, default: '1', initial: '2', surface: silent }
+feature: { version: 1.0.0 }
+`,
+    );
+    await expect(loadDescriptorCatalog(root)).rejects.toThrow(
+      /initial is only allowed/,
+    );
+  });
+
   it('returns an empty map when the root does not exist', async () => {
     const catalog = await loadDescriptorCatalog(
       path.join(root, 'does-not-exist'),

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Monoceros devcontainer feature: opencode.
 #
-# Installs sst's OpenCode CLI globally via the npm registry (package
-# `opencode-ai`). Model selection and the provider API key are NOT
+# Installs the OpenCode CLI globally via the npm registry: OpenCode 1 from the
+# package `opencode-ai`, OpenCode 2 from `@opencode/cli`. Model selection and the provider API key are NOT
 # handled here — they are written to ~/.config/opencode/opencode.json
 # at `monoceros apply` (see create/opencode-config.ts), so a change to
 # the yml takes effect on the next apply instead of being frozen by the
@@ -12,14 +12,23 @@
 
 set -euo pipefail
 
-# The default is a major, not `latest`. OpenCode itself installs patch
-# releases on its own, only announces minor ones, and moves to a new major only
-# on an explicit `opencode upgrade --major`. A refresh that tracks `latest`
-# would make that jump behind the builder's back. Raising this is a deliberate
-# feature release.
+# No version means 1, and that never changes: it is what every yml written
+# before OpenCode 2 means, and a workbench does not move to a new major behind
+# the builder's back. A new workbench gets `version: '2'` written into its yml
+# (`initial` in component.yml).
 VERSION="${VERSION:-1}"
 
-echo "[opencode] installing opencode-ai@${VERSION} (as node)"
+# The two majors are two packages: `opencode-ai` has no 2.x, `@opencode/cli` no
+# 1.x. The first number in the spec decides (`2`, `^2.6`, `>=2.6.7`). A tag
+# such as `latest` carries none and stays with `opencode-ai`, where it always
+# pointed. `opencodeMajor` in the CLI's create/opencode-config.ts reads the
+# spec the same way.
+PKG='opencode-ai'
+if [[ "${VERSION}" =~ ([0-9]+) ]] && [ "${BASH_REMATCH[1]}" -ge 2 ]; then
+  PKG='@opencode/cli'
+fi
+
+echo "[opencode] installing ${PKG}@${VERSION} (as node)"
 
 # Install as the non-root `node` user, NOT root (this script runs as
 # root). The base image's npm global prefix is owned by `node`, so
@@ -28,8 +37,11 @@ echo "[opencode] installing opencode-ai@${VERSION} (as node)"
 # Monoceros `upgrade`s. Installing as root would freeze the version at
 # build time with no-write-permission errors. Same rationale as the
 # claude-code feature (ADR 0018).
+#
+# Both packages set up their binary in a postinstall script, which npm 12 skips
+# unless the package is allowed. Older npm versions ignore the flag.
 runuser -u node -- bash -lc \
-  "npm install -g --no-audit --no-fund 'opencode-ai@${VERSION}'"
+  "npm install -g --no-audit --no-fund --allow-scripts='${PKG}' '${PKG}@${VERSION}'"
 
 runuser -u node -- bash -lc 'opencode --version' >/dev/null 2>&1 || {
   echo "[opencode] ERROR: install completed but \`opencode\` is not on PATH" >&2
@@ -64,7 +76,7 @@ if [ "${REFRESH}" = 1 ]; then
 # registry outage must never fail an apply.
 set -u
 
-PKG='opencode-ai'
+PKG='__PKG__'
 # The major this workbench stays on, or `latest`. Filled in at build time.
 SPEC='__SPEC__'
 
@@ -79,7 +91,7 @@ version_of() {
 
 installed="$(version_of)"
 # For a major, npm lists every matching version in ascending order, one
-# `opencode-ai@1.19.5 '1.19.5'` line each; for `latest` it prints the bare
+# `<package>@1.19.5 '1.19.5'` line each; for `latest` it prints the bare
 # version. The last version number on the last line is the newest either way.
 latest="$(npm view "${PKG}@${SPEC}" version 2>/dev/null | tail -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -n1)"
 
@@ -93,7 +105,7 @@ if [ "${installed}" = "${latest}" ]; then
   exit 0
 fi
 
-if npm install -g --no-audit --no-fund "${PKG}@${latest}" >/dev/null 2>&1; then
+if npm install -g --no-audit --no-fund --allow-scripts="${PKG}" "${PKG}@${latest}" >/dev/null 2>&1; then
   note "opencode ${latest} (updated from ${installed:-unknown})"
 else
   note "opencode: update to ${latest} failed, keeping ${installed:-the version from the image}"
@@ -101,7 +113,7 @@ fi
 HOOK
   # VERSION passed the case above, so it is `latest` or digits: safe for sed.
   # No `sed -i`: its argument differs between GNU and BSD sed.
-  hook="$(sed "s/__SPEC__/${VERSION}/" "${REFRESH_DIR}/opencode.sh")"
+  hook="$(sed -e "s/__SPEC__/${VERSION}/" -e "s#__PKG__#${PKG}#" "${REFRESH_DIR}/opencode.sh")"
   printf '%s\n' "${hook}" >"${REFRESH_DIR}/opencode.sh"
   chmod 0755 "${REFRESH_DIR}/opencode.sh"
 fi

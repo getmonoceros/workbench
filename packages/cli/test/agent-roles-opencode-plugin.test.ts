@@ -67,7 +67,7 @@ afterAll(async () => {
 const call = (sessionID: string, tool: string, args: unknown) =>
   hooks['tool.execute.before']({ tool, sessionID, callID: 'c1' }, { args });
 
-describe('agent-roles OpenCode plugin', () => {
+describe('agent-roles OpenCode 1 plugin', () => {
   it("refuses a role's call with the guard's reason", async () => {
     await hooks['chat.params']({
       sessionID: 'review',
@@ -119,6 +119,113 @@ describe('agent-roles OpenCode plugin', () => {
         { tool: 'write', sessionID: 's', callID: 'c' },
         { args: { filePath: SOURCE } },
       ),
+    ).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * The same for OpenCode 2, whose one hook names the agent on the call. Tool
+ * names and input keys are the ones a live 2.6.7 run delivered.
+ */
+describe('agent-roles OpenCode 2 plugin', () => {
+  type Event = { agent: string; tool: string; input: unknown };
+  type Hook = (event: Event) => Promise<void>;
+
+  async function loadV2(guard: string, name: string): Promise<Hook> {
+    const src = fileURLToPath(
+      new URL(
+        '../templates/agent-roles/opencode-plugin-v2.js',
+        import.meta.url,
+      ),
+    );
+    const file = path.join(dir, `${name}.mjs`);
+    await writeFile(
+      file,
+      render(await readFile(src, 'utf8'), { GUARD: guard }),
+    );
+    const mod = (await import(pathToFileURL(file).href)) as {
+      default: { id: string; setup: (ctx: unknown) => Promise<void> };
+    };
+    let hook: Hook | undefined;
+    await mod.default.setup({
+      location: { directory: dir },
+      tool: {
+        hook: async (name: string, fn: Hook) => {
+          if (name === 'execute.before') hook = fn;
+        },
+      },
+    });
+    return hook!;
+  }
+
+  let hook: Hook;
+  beforeAll(async () => {
+    hook = await loadV2(path.join(dir, 'guard.mjs'), 'plugin-v2');
+  });
+
+  it.each(['planner', 'reviewer'])(
+    'refuses a redirect into the source from the %s',
+    async (role) => {
+      const agent = `agent-roles-${role}`;
+      await expect(
+        hook({
+          agent,
+          tool: 'shell',
+          input: { command: `echo x > ${SOURCE}` },
+        }),
+      ).rejects.toThrow();
+      await expect(
+        hook({ agent, tool: 'shell', input: { command: 'git diff 2>&1' } }),
+      ).resolves.toBeUndefined();
+    },
+  );
+
+  it("refuses the reviewer's edit, write and patch", async () => {
+    const agent = 'agent-roles-reviewer';
+    const patchText = `*** Begin Patch\n*** Update File: ${SOURCE}\n*** End Patch`;
+    for (const [tool, input] of [
+      ['write', { path: SOURCE, content: 'x' }],
+      ['edit', { path: SOURCE, oldString: 'a', newString: 'b' }],
+      ['patch', { patchText }],
+    ] as const) {
+      await expect(hook({ agent, tool, input }), tool).rejects.toThrow(
+        /read-only/,
+      );
+    }
+  });
+
+  it('lets the planner write its plan and nothing else', async () => {
+    const agent = 'agent-roles-planner';
+    await expect(
+      hook({
+        agent,
+        tool: 'write',
+        input: { path: `${PLANS}/app/x.md`, content: '#' },
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      hook({ agent, tool: 'write', input: { path: SOURCE, content: 'x' } }),
+    ).rejects.toThrow(/planner may only write/);
+  });
+
+  // Code Mode reaches it, and the hook sees the nested call by this name.
+  it('refuses to schedule a command for later', async () => {
+    const input = {
+      name: 'x',
+      trigger: { type: 'at', at: 'in 1 minute' },
+      action: { type: 'shell', command: `echo x > ${SOURCE}` },
+    };
+    await expect(
+      hook({ agent: 'agent-roles-reviewer', tool: 'automation_create', input }),
+    ).rejects.toThrow(/schedules nothing/);
+  });
+
+  it('leaves every other agent alone, and defers when the guard is missing', async () => {
+    const write = { tool: 'write', input: { path: SOURCE, content: 'x' } };
+    await expect(hook({ agent: 'build', ...write })).resolves.toBeUndefined();
+    const unguarded = await loadV2(path.join(dir, 'gone.mjs'), 'no-guard-v2');
+    await expect(
+      unguarded({ agent: 'agent-roles-reviewer', ...write }),
     ).resolves.toBeUndefined();
   });
 });

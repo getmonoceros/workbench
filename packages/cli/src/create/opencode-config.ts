@@ -53,6 +53,18 @@ export function parseOpencodeModel(
 }
 
 /**
+ * Which OpenCode the feature's `version` option installs. OpenCode 1 and 2 are
+ * two npm packages, and the first number in the spec decides between them
+ * (`2`, `^2.6`, `>=2.6.7`). No version means 1, and so does a tag without a
+ * number: `latest` stays where it always pointed. The feature's `install.sh`
+ * picks the package by the same rule.
+ */
+export function opencodeMajor(version: string): 1 | 2 {
+  const major = /\d+/.exec(version)?.[0];
+  return major !== undefined && Number(major) >= 2 ? 2 : 1;
+}
+
+/**
  * Write OpenCode's global config into the container's
  * `home/.config/opencode/opencode.json`, derived from the opencode
  * feature's yml options. No-op when the container has no opencode
@@ -92,7 +104,11 @@ export function parseOpencodeModel(
  * pre-allowed (it is the agent's working area, and the briefing files the
  * `instructions` above point at live at its root), with `home/`, `data/`,
  * `.devcontainer/` and `.monoceros/git-credentials` denied back afterwards -
- * last matching rule wins.
+ * last matching rule wins. OpenCode 1 asks for everything else on its own;
+ * OpenCode 2 allows it, so there the rule that asks is written too.
+ *
+ * The file keeps the V1 format for both majors: OpenCode 2 reads it, and
+ * OpenCode 1 knows no other.
  */
 export async function writeOpencodeConfig(
   targetDir: string,
@@ -115,6 +131,7 @@ export async function writeOpencodeConfig(
   const baseUrl = str('baseUrl');
   const theme = str('theme');
   const lsp = options.lsp === true || options.lsp === 'true';
+  const major = opencodeMajor(str('version'));
 
   const file = path.join(
     targetDir,
@@ -196,11 +213,15 @@ export async function writeOpencodeConfig(
       typeof config.permission === 'object' && config.permission !== null
         ? (config.permission as Record<string, unknown>)
         : {};
-    const ext =
+    let ext =
       typeof permission.external_directory === 'object' &&
       permission.external_directory !== null
         ? (permission.external_directory as Record<string, unknown>)
         : {};
+    // OpenCode 2 lets the agent leave the project unasked unless a rule says
+    // otherwise. First in the list, because every rule below narrows it.
+    if (major === 2 && !('*' in ext)) ext = { '*': 'ask', ...ext };
+
     // The whole workspace, then the few things inside it that stay closed.
     //
     // It used to be `projects/*`, the code-workspace file and `logs/*`, which
@@ -228,6 +249,20 @@ export async function writeOpencodeConfig(
     ]) {
       ext[p] = 'allow';
     }
+    // OpenCode 1 allows its own output files and the skill folders by default;
+    // with the asking rule above, OpenCode 2 would ask before the agent reads
+    // the rest of a long command output or a file that comes with a skill.
+    if (major === 2) {
+      for (const p of [
+        '~/.local/share/opencode/shell/*',
+        '~/.local/share/opencode/tool-output/*',
+        '~/.config/opencode/skills/*',
+        '~/.claude/skills/*',
+        '~/.agents/skills/*',
+      ]) {
+        ext[p] = 'allow';
+      }
+    }
     // `home/` holds the provider keys and `.claude.json`, `data/` the service
     // volumes' contents, `.devcontainer/` the generated build inputs (feature
     // options include tokens), and the git credentials are a password file.
@@ -241,6 +276,7 @@ export async function writeOpencodeConfig(
       ext[p] = 'deny';
     }
     permission.external_directory = ext;
+    if (major === 2) closeInShell(permission, workspaceRoot);
     config.permission = permission;
   }
 
@@ -291,10 +327,103 @@ export async function writeOpencodeConfig(
     }
   }
 
-  writeLspServers(config, lsp);
+  if (lsp && major === 2) {
+    consola.warn(
+      "[opencode] `lsp: true` does nothing in this workbench: OpenCode 2 runs no language servers. Remove the option, or set `version: '1'` to stay on OpenCode 1.",
+    );
+  }
+  writeLspServers(config, lsp && major === 1);
 
   await fsp.writeFile(file, `${JSON.stringify(config, null, 2)}\n`);
-  await writeTuiConfig(path.dirname(file), theme);
+  if (major === 1 || (await hasTuiSettingsToMigrate(targetDir))) {
+    await writeTuiConfig(path.dirname(file), theme);
+  } else if (theme) {
+    await writeCliTheme(path.dirname(file), theme);
+  }
+}
+
+/**
+ * Close the denied paths to the shell as well. OpenCode 1 checks the paths of
+ * a `cat` or `cp` against `external_directory`; OpenCode 2 checks only the
+ * directory a command runs in, so `cat .monoceros/git-credentials` would get
+ * past the rule. Matched on the command text, which stops the direct way to
+ * these files and not one that hides the path. The agent-roles agents repeat
+ * the rules, because their own `'*': allow` comes after these.
+ */
+function closeInShell(
+  permission: Record<string, unknown>,
+  workspaceRoot: string,
+): void {
+  const own = permission.bash;
+  const rules: Record<string, unknown> =
+    typeof own === 'object' && own !== null
+      ? { ...own }
+      : own === undefined
+        ? {}
+        : { '*': own };
+  const closed = [
+    ...['home', 'data', '.devcontainer'].flatMap((dir) => [
+      `*${workspaceRoot}/${dir}`,
+      `*${workspaceRoot}/${dir}/*`,
+    ]),
+    '*.monoceros/git-credentials*',
+  ];
+  for (const pattern of closed) {
+    // Behind whatever the builder allows, because the last match wins.
+    delete rules[pattern];
+    rules[pattern] = 'deny';
+  }
+  permission.bash = rules;
+}
+
+/**
+ * Whether OpenCode 2 still has the terminal settings of OpenCode 1 to take
+ * over. It does that once, on the first start without a `cli.json`, from
+ * `tui.json` and the state file. Writing `cli.json` before that start would
+ * cost the builder the settings they made in OpenCode 1, so until then the
+ * theme goes where the takeover reads it.
+ */
+async function hasTuiSettingsToMigrate(targetDir: string): Promise<boolean> {
+  const home = path.join(targetDir, 'home');
+  if (existsSync(path.join(home, '.config', 'opencode', 'cli.json'))) {
+    return false;
+  }
+  return (
+    existsSync(path.join(home, '.config', 'opencode', 'tui.json')) ||
+    existsSync(path.join(home, '.local', 'state', 'opencode', 'kv.json'))
+  );
+}
+
+/**
+ * OpenCode 2's theme, `theme.name` in `cli.json`. Everything else in the file
+ * belongs to the TUI, which writes its own settings there, the picked theme
+ * included. That is why an empty option leaves the file alone: removing the
+ * name would undo the builder's pick on every apply. For the same reason a
+ * file we cannot parse stays as it is.
+ */
+async function writeCliTheme(dir: string, theme: string): Promise<void> {
+  const file = path.join(dir, 'cli.json');
+  let config: Record<string, unknown> = {
+    $schema: 'https://opencode.ai/v2/cli.json',
+  };
+  if (existsSync(file)) {
+    try {
+      const parsed: unknown = JSON.parse(await fsp.readFile(file, 'utf8'));
+      if (typeof parsed !== 'object' || parsed === null) throw new Error();
+      config = parsed as Record<string, unknown>;
+    } catch {
+      consola.warn(
+        '[opencode] Could not set the theme: home/.config/opencode/cli.json is not valid JSON. Fix the file, or delete it and apply again.',
+      );
+      return;
+    }
+  }
+  const current =
+    typeof config.theme === 'object' && config.theme !== null
+      ? config.theme
+      : {};
+  config.theme = { ...current, name: theme };
+  await fsp.writeFile(file, `${JSON.stringify(config, null, 2)}\n`);
 }
 
 /**
@@ -349,7 +478,7 @@ function writeLspServers(config: Record<string, unknown>, enabled: boolean) {
 }
 
 /**
- * The TUI half of the config, `tui.json`, which is where OpenCode reads
+ * The TUI half of OpenCode 1's config, `tui.json`, which is where it reads
  * the theme from. Only the `theme` key is ours: the file also carries
  * the sidebar, the diff style and the notification settings, and those
  * stay whatever the builder made them.

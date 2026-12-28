@@ -642,8 +642,22 @@ export function addFeatureToDoc(
       return true;
     }
 
-    // Plain feature / raw ref: overwrite-protected.
-    if (JSON.stringify(existingJs) === JSON.stringify(withHints(options))) {
+    // Plain feature / raw ref: overwrite-protected. An entry from before an
+    // option got another value for new entries is not a different one: it
+    // stays on what it means without the option.
+    const own = { ...options };
+    for (const key of Object.keys(summary?.optionsMeantByAbsence ?? {})) {
+      if (!(key in existingJs)) delete own[key];
+    }
+    const wanted = withHints(own);
+    // Nor is one that spells out a default new entries leave away.
+    const present = Object.fromEntries(
+      Object.entries(existingJs).filter(
+        ([key, value]) =>
+          key in wanted || value !== summary?.optionDefaults[key],
+      ),
+    );
+    if (JSON.stringify(present) === JSON.stringify(wanted)) {
       return false;
     }
     throw new Error(

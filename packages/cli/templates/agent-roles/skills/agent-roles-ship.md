@@ -30,8 +30,8 @@ translation after it. English when the field is missing.
 ## 2. Implement
 
 Delegate to the `agent-roles-developer` subagent: the Agent tool in Claude
-Code, the task tool in OpenCode, and in Copilot by asking for the
-`agent-roles-developer` agent by name. It starts with an empty context, so name
+Code, the `subagent` tool in OpenCode (`task` in OpenCode 1), and in Copilot by
+asking for the `agent-roles-developer` agent by name. It starts with an empty context, so name
 the plan, the acceptance command and the language every time:
 
     Implement the plan at <the plan's absolute path>.
@@ -41,6 +41,11 @@ the plan, the acceptance command and the language every time:
     output.
     Reply in <the plan's language>.
     Report back. You do not delegate: the review is run from here.
+
+**One subagent at a time.** Where the call returns before the subagent is done,
+as in OpenCode 2, its report arrives later as a message of its own. End your
+turn and wait for it. Do not start the next step, do the subagent's work
+yourself or report a result before you have read it.
 
 **Gate on the deterministic check.** Before any review, the acceptance command
 must have run green and the developer must have shown you the real output.
@@ -65,7 +70,7 @@ It is read-only by design, so it reports findings and never fixes them.
 On `CHANGES_REQUIRED`, hand the numbered items back to the **same** developer,
 so it keeps its context and you send the findings, not the plan again: in
 Claude Code with `SendMessage` to the id it ran under, in OpenCode with the
-task tool and the same task id. Where your agent cannot continue a subagent,
+same tool and the `sessionID` it returned (the task id in OpenCode 1). Where your agent cannot continue a subagent,
 start the developer again with the plan's path and the numbered findings. Then
 gate on the acceptance command again, and review again.
 

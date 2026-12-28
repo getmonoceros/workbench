@@ -21,4 +21,12 @@ permission:
     'pnpm publish*': deny
     'yarn publish*': deny
     'docker push*': deny
+    # The paths every agent is kept out of, as in the planner.
+    '*{{WORKSPACE}}/home': deny
+    '*{{WORKSPACE}}/home/*': deny
+    '*{{WORKSPACE}}/data': deny
+    '*{{WORKSPACE}}/data/*': deny
+    '*{{WORKSPACE}}/.devcontainer': deny
+    '*{{WORKSPACE}}/.devcontainer/*': deny
+    '*.monoceros/git-credentials*': deny
   task: deny

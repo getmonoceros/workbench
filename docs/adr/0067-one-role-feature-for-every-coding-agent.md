@@ -77,6 +77,13 @@ redirect rules moved into the guard. The opencode feature stays on its major
 for the same reason: OpenCode itself moves to a new major only on an explicit
 `opencode upgrade --major`, and a new major may rename the plugin hooks.
 
+OpenCode 2 did rename them, and it runs no plugin written for 1.x. It gets a
+plugin of its own (`opencode-plugin-v2.js`), written under the same file name.
+One hook is enough there: `execute.before` names the agent on the call, and it
+also sees the calls made from inside Code Mode. Which of the two is written
+follows the `version` of the `opencode` feature
+([ADR 0079](0079-a-new-major-reaches-new-workbenches-only.md)).
+
 **Plans and guard live in the workspace**, under
 `.monoceros/agent-roles/{plans,guard.mjs}`. Every agent already reaches the
 workspace root without extra permissions, a plan written in one agent can be
@@ -195,7 +202,9 @@ would have had to reach three files, and nothing would have enforced it.
   plugin by hand, one role with one allowed and one refused command. A
   scheduled canary against a free model was considered and left out: it guards
   a rare case whose worst outcome the globs already contain, at the price of a
-  secret, rate limits and inconclusive runs.
+  secret, rate limits and inconclusive runs. The plugin for OpenCode 2 was
+  checked that way in 2.6.7. The same applies there: a third major is a new
+  plugin and a new live run.
 - Codex is not covered. It reads `~/.agents/skills`, defines roles as TOML, and
   takes the same hook output as Claude Code with the role in `agent_type`, so it
   slots in as one more frontmatter set and one more layout entry.

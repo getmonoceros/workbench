@@ -1025,6 +1025,35 @@ describe('add-*/remove-* against the yml', () => {
     ).rejects.toThrow(/different options/);
   });
 
+  // OpenCode's version is `2` for a new entry and 1.x for a yml without it.
+  it('runAddFeature gives a new opencode entry version 2 and leaves an old one alone', async () => {
+    const add = () =>
+      runAddFeature({
+        ...baseOpts,
+        name: 'demo',
+        ref: 'opencode',
+        monocerosHome: home,
+      });
+    await writeYml('demo', 'schemaVersion: 1\nname: demo\n');
+    await add();
+    const fresh = await ymlOf('demo');
+    expect(fresh).toMatch(/version: ["']2["']/);
+    // Does nothing in OpenCode 2, so a new entry does not carry it.
+    expect(fresh).not.toContain('lsp');
+
+    // The same entry as it was written before OpenCode 2.
+    const old = fresh.replace(/^( *)version: ["']2["']\n/m, '$1lsp: false\n');
+    await writeYml('demo', old);
+    await add();
+    expect(await ymlOf('demo')).toBe(old);
+
+    // And one the builder keeps on 1.x: naming no version is not a wish for 2.
+    const pinned = fresh.replace(/version: ["']2["']/, "version: '1'");
+    await writeYml('demo', pinned);
+    await expect(add()).rejects.toThrow(/different options/);
+    expect(await ymlOf('demo')).toBe(pinned);
+  });
+
   it('runAddFeature "different options" error echoes the user-typed short-name, not the ref', async () => {
     await writeYml('demo', 'schemaVersion: 1\nname: demo\n');
     await runAddFeature({

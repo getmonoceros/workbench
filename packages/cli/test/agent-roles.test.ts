@@ -412,6 +412,33 @@ describe('writeAgentRoles', () => {
       expect(plugin).not.toContain('{{');
     });
 
+    it('keeps every role out of the closed paths in the shell', async () => {
+      await write(all);
+      for (const role of ['planner', 'developer', 'reviewer']) {
+        const body = await opencodeAgent(role);
+        expect(body).toContain("'*.monoceros/git-credentials*': deny");
+        expect(body).toMatch(/'\*\/workspaces\/\w+\/home\/\*': deny/);
+        expect(body).not.toContain('{{');
+      }
+    });
+
+    it('writes the plugin for the OpenCode the workbench installs', async () => {
+      const file = home(
+        '.config',
+        'opencode',
+        'plugins',
+        'agent-roles-guard.js',
+      );
+      const v1 = "'tool.execute.before'";
+      const v2 = "hook('execute.before'";
+      await write({ ...all, [OPENCODE]: { version: '2' } });
+      expect(await read(file)).toContain(v2);
+      expect(await read(file)).not.toContain(v1);
+      await write({ ...all, [OPENCODE]: {} });
+      expect(await read(file)).toContain(v1);
+      expect(await read(file)).not.toContain(v2);
+    });
+
     it('leaves the redirect rules in OpenCode to the guard', async () => {
       await write(all);
       for (const role of ['planner', 'reviewer']) {
@@ -737,6 +764,24 @@ describe('writeAgentRoles', () => {
       expect(await opencodeAgent('planner')).toContain(
         '\nmodel: anthropic/claude-sonnet-5\n',
       );
+    });
+
+    // It drops a variant that stands in opencode.json without a model.
+    it('gives OpenCode 2 the effort as part of the model', async () => {
+      const roles = {
+        planner: { opencode: { model: 'a/b', effort: 'max' } },
+        developer: { opencode: { model: 'a/c' } },
+      };
+      const config = async () =>
+        JSON.parse(await read(home('.config', 'opencode', 'opencode.json')));
+      await write({ [OPENCODE]: {}, [ROLES]: {} }, roles);
+      expect((await config()).agent).toBeDefined();
+      await write({ [OPENCODE]: { version: '2' }, [ROLES]: {} }, roles);
+      expect(await opencodeAgent('planner')).toContain('\nmodel: a/b#max\n');
+      expect(await opencodeAgent('developer')).toContain('\nmodel: a/c\n');
+      expect(await opencodeAgent('reviewer')).not.toContain('model:');
+      // The one written for OpenCode 1 does not stay behind after a move.
+      expect((await config()).agent).toBeUndefined();
     });
 
     it('clears a variant that left the yml', async () => {

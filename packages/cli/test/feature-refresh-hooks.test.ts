@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { opencodeMajor } from '../src/create/opencode-config.js';
 import { formatRefreshLog, readRefreshLog } from '../src/create/refresh-log.js';
 
 /**
@@ -367,9 +368,12 @@ describe('opencode refresh hook', () => {
   }
 
   /** npm answering `view` the way it does for a major: one line per version. */
-  async function stubNpmMajor(versions: string[]): Promise<string> {
+  async function stubNpmMajor(
+    versions: string[],
+    pkg = 'opencode-ai',
+  ): Promise<string> {
     const log = path.join(dir, 'npm-hook.log');
-    const lines = versions.map((v) => `opencode-ai@${v} '${v}'`).join('\\n');
+    const lines = versions.map((v) => `${pkg}@${v} '${v}'`).join('\\n');
     await stub(
       'npm',
       [
@@ -383,12 +387,52 @@ describe('opencode refresh hook', () => {
     return log;
   }
 
-  it('installs the current major by default, not latest', async () => {
+  // A yml without the option is a workbench from before OpenCode 2. It must
+  // not move to the new major on its next apply.
+  it('installs OpenCode 1 when the yml names no version', async () => {
     const { npmLog, hook } = await installFeature();
     expect(await readFile(npmLog, 'utf8')).toContain(
-      'install -g --no-audit --no-fund opencode-ai@1',
+      'install -g --no-audit --no-fund --allow-scripts=opencode-ai opencode-ai@1\n',
     );
-    expect(await readFile(hook, 'utf8')).toContain("SPEC='1'");
+    const text = await readFile(hook, 'utf8');
+    expect(text).toContain("PKG='opencode-ai'");
+    expect(text).toContain("SPEC='1'");
+  });
+
+  // Two majors, two packages. Must agree with `opencodeMajor` in the CLI,
+  // which writes the config for the major installed here.
+  it.each([
+    ['1', 'opencode-ai'],
+    ['1.19.5', 'opencode-ai'],
+    ['^1.18', 'opencode-ai'],
+    ['latest', 'opencode-ai'],
+    ['2', '@opencode/cli'],
+    ['2.6.7', '@opencode/cli'],
+    ['^2.6', '@opencode/cli'],
+    ['>=2.6.7', '@opencode/cli'],
+    ['10', '@opencode/cli'],
+  ])('installs %s from %s', async (version, pkg) => {
+    const { npmLog } = await installFeature(version);
+    // npm 12 skips the postinstall that sets up the binary without the flag.
+    expect(await readFile(npmLog, 'utf8')).toContain(
+      `--allow-scripts=${pkg} ${pkg}@${version}\n`,
+    );
+    expect(opencodeMajor(version)).toBe(pkg === '@opencode/cli' ? 2 : 1);
+  });
+
+  it('keeps OpenCode 2 current within its major, from its own package', async () => {
+    const { hook } = await installFeature('2');
+    const npmLog = await stubNpmMajor(['2.6.6', '2.6.7'], '@opencode/cli');
+    const log = path.join(dir, 'refresh.log');
+
+    expect((await run(hook, { MONOCEROS_REFRESH_LOG: log })).code).toBe(0);
+    const calls = await readFile(npmLog, 'utf8');
+    expect(calls).toContain('view @opencode/cli@2 version');
+    expect(calls).toContain(
+      '--allow-scripts=@opencode/cli @opencode/cli@2.6.7',
+    );
+    expect(calls).not.toContain('opencode-ai');
+    expect(await readFile(log, 'utf8')).toContain('opencode 2.6.7');
   });
 
   it('updates to the newest release of that major, read from the last line', async () => {
@@ -400,7 +444,7 @@ describe('opencode refresh hook', () => {
     const calls = await readFile(npmLog, 'utf8');
     expect(calls).toContain('view opencode-ai@1 version');
     expect(calls).toContain(
-      'install -g --no-audit --no-fund opencode-ai@1.20.0',
+      'install -g --no-audit --no-fund --allow-scripts=opencode-ai opencode-ai@1.20.0',
     );
     expect(await readFile(log, 'utf8')).toContain(
       'opencode 1.20.0 (updated from 1.19.5)',

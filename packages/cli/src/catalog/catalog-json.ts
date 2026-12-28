@@ -33,7 +33,10 @@ import type { TemplateRepository } from './template-repository.js';
 export interface CatalogJsonOption {
   key: string;
   type: 'string' | 'boolean' | 'number';
+  /** What a yml without the option means. */
   default?: string | boolean | number;
+  /** What a new entry gets instead, when it differs from `default`. */
+  initial?: string | boolean | number;
   description?: string;
   /** `yml` (visible/editable in the profile) or `env` (seeded into `<name>.env`). */
   surface: 'yml' | 'env';
@@ -204,6 +207,7 @@ function projectOption(
     surface: spec.surface,
   };
   if (spec.default !== undefined) out.default = spec.default;
+  if (spec.initial !== undefined) out.initial = spec.initial;
   if (spec.description !== undefined) out.description = spec.description;
   if (spec.proposals !== undefined) out.proposals = spec.proposals;
   return out;
