@@ -362,6 +362,7 @@ describe('writeOpencodeConfig', () => {
       [`/workspaces/${NAME}/*`]: 'allow',
       [`/workspaces/${NAME}/${NAME}.code-workspace`]: 'allow',
       '/tmp/*': 'allow',
+      '/usr/*': 'allow',
       [`/workspaces/${NAME}/home/*`]: 'deny',
       [`/workspaces/${NAME}/data/*`]: 'deny',
       [`/workspaces/${NAME}/.devcontainer/*`]: 'deny',
@@ -377,6 +378,19 @@ describe('writeOpencodeConfig', () => {
     const ext = (cfg.permission as Record<string, Record<string, unknown>>)
       .external_directory!;
     expect(ext['/tmp/*']).toBe('allow');
+  });
+
+  // A real run: the planner looked for an installed Playwright in
+  // /usr/local/lib/node_modules and stopped at a question.
+  it('allows /usr, where the installed programs are', async () => {
+    await writeOpencodeConfig(dir, NAME, { [OPENCODE_REF]: { version: '2' } });
+    const cfg = await read();
+    const ext = (cfg.permission as Record<string, Record<string, unknown>>)
+      .external_directory!;
+    expect(ext['/usr/*']).toBe('allow');
+    expect(Object.keys(ext).indexOf('/usr/*')).toBeGreaterThan(
+      Object.keys(ext).indexOf('*'),
+    );
   });
 
   it('keeps the closed paths closed and after the allow', async () => {

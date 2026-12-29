@@ -272,10 +272,15 @@ export async function writeOpencodeConfig(
     // every call's output to a fresh `/tmp/twg/<time>/run.<id>/stdout.json`
     // the agent then reads, so without this each Jira or Confluence call
     // asked again, "Allow always" included.
+    //
+    // And `/usr`: installed programs, nothing secret. An agent that writes
+    // browser tests looks there for Playwright, and the planner stopped at a
+    // question in the middle of its run.
     for (const p of [
       `${workspaceRoot}/*`,
       `${workspaceRoot}/${containerName}.code-workspace`,
       '/tmp/*',
+      '/usr/*',
     ]) {
       ext[p] = 'allow';
     }
