@@ -520,6 +520,54 @@ describe('monoceros-ctl: managed apps (ADR 0069)', () => {
     }
   });
 
+  // A real run emptied a project and built another app in it. The old server
+  // still ran under the same target name, `start` said "already running", and
+  // nothing listened on the new port.
+  it('notices a launch config that changed under a running target', () => {
+    const ws = mkdtempSync(path.join(tmpdir(), 'mono-ctl-'));
+    try {
+      const config = (target: Record<string, unknown>) =>
+        `echo '${JSON.stringify({ targets: [{ name: 'web', ...target }] })}' >"$(launch_json a)"`;
+      const check = (label: string) =>
+        `if target_changed a web "$WS/pid"; then echo "${label} changed"; else echo "${label} same"; fi`;
+      const script = [
+        'set -euo pipefail',
+        `WS=${JSON.stringify(ws)}; NAME=acme`,
+        ...['app_dir', 'launch_json', 'target_stamp', 'target_changed'].map(fn),
+        ctl.slice(ctl.indexOf('\nis_managed()') + 1).split('\n')[0],
+        'mkdir -p "$WS/projects/a/.monoceros"',
+        config({ command: 'npm start', port: 3000 }),
+        'echo "1 2 $(target_stamp a web)" >"$WS/pid"',
+        check('untouched'),
+        config({
+          command: 'npm start',
+          port: 3000,
+          readyTimeout: 60,
+          default: true,
+        }),
+        check('timeout'),
+        config({ command: 'npm start', port: 4173 }),
+        check('port'),
+        config({ command: 'npm run dev', port: 3000 }),
+        check('command'),
+        // Written by an older runtime: says nothing, so the server stays up.
+        'echo "1 2" >"$WS/pid"',
+        check('unstamped'),
+      ].join('\n');
+      const r = spawnSync('bash', ['-c', script], { encoding: 'utf8' });
+      expect(r.stderr).toBe('');
+      expect(r.stdout.trim().split('\n')).toEqual([
+        'untouched same',
+        'timeout same',
+        'port changed',
+        'command changed',
+        'unstamped same',
+      ]);
+    } finally {
+      rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
   // An app that ran under its project address was announced as
   // http://acme-3000.localhost, a host only `add-port` creates.
   it('prints the addresses that exist, with and without add-port', () => {

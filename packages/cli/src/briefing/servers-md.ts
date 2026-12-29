@@ -219,7 +219,10 @@ export function generateServersMd(
   lines.push('');
   lines.push(
     '`start` launches it detached (it survives your session) and, when a',
-    '`port` is set, waits until it actually listens before returning. The',
+    '`port` is set, waits until it actually listens before returning. A server',
+    'that is already up keeps running, unless its entry in `launch.json` changed',
+    'since: then `start` restarts it. After a change to the code alone, `stop`',
+    'and `start` it yourself. The',
     'human can do the same from the host with',
     `\`monoceros start ${name} <app>\` / \`monoceros stop ${name} <app>\`,`,
     `and follow output with \`monoceros logs ${name} <app>\`.`,

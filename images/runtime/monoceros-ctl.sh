@@ -236,7 +236,7 @@ pid_of() { # pid_of <pidfile>: the pid, first field of the file
   printf '%s\n' "$pid"
 }
 
-# A pid file holds "<pid> <start time>". The pid alone proves nothing after an
+# A pid file holds "<pid> <start time> <target_stamp>". The pid alone proves nothing after an
 # apply: the file survives the recreate in the bind mount, and the number can
 # belong to an unrelated process in the new container (#42) - `start` would skip
 # a dead app and `stop` would signal a stranger. So the process only counts as
@@ -248,6 +248,37 @@ pid_alive() { # pid_alive <pidfile>
   read -r pid start _rest <"$f" 2>/dev/null || true
   [ -n "$pid" ] && [ -n "$start" ] || return 1
   [ "$(proc_start "$pid")" = "$start" ]
+}
+
+# What a target runs, as a checksum: a server started with other values is not
+# the one its launch config describes. readyTimeout and default are left out,
+# they change nothing about a process that is already up.
+target_stamp() { # target_stamp <app> <target>
+  jq -c --arg n "$2" \
+    '(.targets // .configurations)[] | select(.name == $n) | [.command, .cwd, .port, .env]' \
+    "$(launch_json "$1")" | cksum | cut -d' ' -f1
+}
+
+# Whether a running target was started with other values than its launch config
+# has now. A pid file without the third field is from an older runtime and says
+# nothing about it.
+target_changed() { # target_changed <app> <target> <pidfile>
+  local stamp="" _pid _start
+  read -r _pid _start stamp <"$3" 2>/dev/null || true
+  [ -n "$stamp" ] && [ "$stamp" != "$(target_stamp "$1" "$2")" ]
+}
+
+# Stop a target's whole process group and wait until all of it is gone, not
+# only the leader: a child that still holds the port would make the next start
+# fail to bind.
+kill_group() { # kill_group <pid>
+  local i
+  kill -TERM "-$1" 2>/dev/null || true
+  for i in $(seq 1 50); do
+    kill -0 "-$1" 2>/dev/null || return 0
+    sleep 0.1
+  done
+  kill -KILL "-$1" 2>/dev/null || true
 }
 
 # Serialises "is it running? no, launch it, stamp its pid" across callers. After
@@ -302,7 +333,11 @@ start_one() {
   logf="$(log_dir "$app")/$target.log"
 
   lock_launch
+  local replaced=""
   if pid_alive "$pidf"; then
+    target_changed "$app" "$target" "$pidf" && replaced="$(pid_of "$pidf")"
+  fi
+  if [ -z "$replaced" ] && pid_alive "$pidf"; then
     unlock_launch
     target_line "${C_GREY}·${C_RESET}" "$target" \
       "${C_GREY}already running    pid $(pid_of "$pidf")${C_RESET}"
@@ -349,6 +384,14 @@ start_one() {
 
   mkdir -p "$(run_dir "$app")" "$(log_dir "$app")"
 
+  # Only now, with the new config read and checked: a launch config that cannot
+  # start must not take the running server down.
+  if [ -n "$replaced" ]; then
+    kill_group "$replaced"
+    target_line "${C_GREY}·${C_RESET}" "$target" \
+      "${C_GREY}launch config changed, restarting    pid $replaced stopped${C_RESET}"
+  fi
+
   # Build the inner launch script. Each interpolated value is %q-quoted so
   # paths, env values and the command survive the nested shells intact.
   # The new process writes its pid to <target>.pid.new, not over <target>.pid:
@@ -390,7 +433,7 @@ start_one() {
   # keeps both, so they stay valid for the command's lifetime. If the process
   # is already gone there is no start time, and pid_alive reports it dead.
   if start="$(proc_start "$pid")" && [ -n "$start" ]; then
-    printf '%s %s\n' "$pid" "$start" >"$pidf"
+    printf '%s %s %s\n' "$pid" "$start" "$(target_stamp "$app" "$target")" >"$pidf"
   else
     printf '%s\n' "$pid" >"$pidf"
   fi
@@ -480,17 +523,7 @@ stop_one() {
     return 0
   fi
 
-  local pid
-  pid="$(pid_of "$pidf")"
-  kill -TERM "-$pid" 2>/dev/null || true
-  local i
-  for i in $(seq 1 50); do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 0.1
-  done
-  if kill -0 "$pid" 2>/dev/null; then
-    kill -KILL "-$pid" 2>/dev/null || true
-  fi
+  kill_group "$(pid_of "$pidf")"
   rm -f "$pidf"
   target_line "${C_GREEN}✓${C_RESET}" "$target" "stopped"
 }
