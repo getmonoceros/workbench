@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   deriveOpencodeProvider,
   parseOpencodeModel,
+  validateOpencodeOptions,
   writeOpencodeConfig,
 } from '../src/create/opencode-config.js';
 import { resolveService } from '../src/create/catalog.js';
@@ -176,6 +177,59 @@ describe('writeOpencodeConfig', () => {
     expect((await read()).small_model).toBe(
       'openrouter/moonshotai/kimi-k2.7-code',
     );
+  });
+
+  // Measured on both majors: a variant on the top-level model never reaches the
+  // provider, one on an agent with a model does.
+  it.each(['1', '2'])(
+    'puts the effort on the build and plan agents in %s.x',
+    async (version) => {
+      const write = (options: Record<string, string>) =>
+        writeOpencodeConfig(dir, NAME, {
+          [OPENCODE_REF]: { version, ...options },
+        });
+      await write({ model: 'a/one', effort: 'high' });
+      const high = { model: 'a/one', variant: 'high' };
+      expect((await read()).model).toBe('a/one');
+      expect((await read()).agent).toEqual({ build: high, plan: high });
+
+      // Follows the yml: another model, another effort, and none.
+      await write({ model: 'b/two', effort: 'low' });
+      const low = { model: 'b/two', variant: 'low' };
+      expect((await read()).agent).toEqual({ build: low, plan: low });
+      await write({ model: 'b/two' });
+      expect(await read()).not.toHaveProperty('agent');
+    },
+  );
+
+  it('leaves an agent the builder configured alone', async () => {
+    const own = {
+      build: { model: 'a/one', variant: 'max' },
+      plan: { temperature: 0.1 },
+    };
+    await fsp.mkdir(path.dirname(cfgPath()), { recursive: true });
+    await fsp.writeFile(cfgPath(), JSON.stringify({ agent: own }));
+    const write = (options: Record<string, string>) =>
+      writeOpencodeConfig(dir, NAME, { [OPENCODE_REF]: options });
+
+    await write({ model: 'a/one' });
+    expect((await read()).agent).toEqual(own);
+    await write({ model: 'a/one', effort: 'high' });
+    expect((await read()).agent).toEqual({
+      build: own.build,
+      plan: { temperature: 0.1, model: 'a/one', variant: 'high' },
+    });
+    await write({ model: 'a/one' });
+    expect((await read()).agent).toEqual(own);
+  });
+
+  it('refuses an effort without a model and says what to set', () => {
+    const check = (options: Record<string, string>) => () =>
+      validateOpencodeOptions({ [OPENCODE_REF]: options });
+    expect(check({ effort: 'high' })).toThrow(/OPENCODE_DEFAULT_MODEL/);
+    expect(check({ model: 'a/one', effort: 'high' })).not.toThrow();
+    expect(check({ model: 'a/one' })).not.toThrow();
+    expect(check({})).not.toThrow();
   });
 
   it('omits model and provider when the option is empty (interactive auth)', async () => {

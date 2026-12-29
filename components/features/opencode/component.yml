@@ -18,7 +18,12 @@ options:
     type: string
     default: ''
     description: 'Default model as `provider/model-id` (e.g. `anthropic/claude-sonnet-4-6`, `openai/gpt-4o-mini`). The provider is derived from the prefix before `/`. Empty: pick interactively on first run.'
-    surface: yml
+    surface: env
+  effort:
+    type: string
+    default: ''
+    description: "How much the default model reasons, e.g. `low`, `high` or `max`. In OpenCode that is a variant of the model, so every model has its own. Needs `model`. Empty: the model's own default."
+    surface: env
   apiToken:
     type: string
     default: ''

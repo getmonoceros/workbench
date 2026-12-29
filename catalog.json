@@ -576,9 +576,16 @@
           "description": "API key for the model provider (derived from `model`); written to `provider.<x>.options.apiKey` in opencode.json. Empty for `opencode auth login` on first run."
         },
         {
+          "key": "effort",
+          "type": "string",
+          "surface": "env",
+          "default": "",
+          "description": "How much the default model reasons, e.g. `low`, `high` or `max`. In OpenCode that is a variant of the model, so every model has its own. Needs `model`. Empty: the model's own default."
+        },
+        {
           "key": "model",
           "type": "string",
-          "surface": "yml",
+          "surface": "env",
           "default": "",
           "description": "Default model as `provider/model-id` (e.g. `anthropic/claude-sonnet-4-6`, `openai/gpt-4o-mini`). The provider is derived from the prefix before `/`. Empty: pick interactively on first run."
         },

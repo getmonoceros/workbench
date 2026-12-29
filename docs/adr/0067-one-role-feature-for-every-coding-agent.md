@@ -120,8 +120,9 @@ Grouped by role, so a role's settings for every agent sit together, and
 OpenCode's variant sits next to the model it belongs to. A field that is
 empty, or whose reference resolves to nothing, means the session's model and
 effort. OpenCode falls back to the
-`opencode` feature's model and takes a variant only together with a model of
-its own, because an unknown variant is a model-resolution error there.
+`opencode` feature's model together with its effort, and takes a variant only
+with the model it belongs to, because an unknown variant is a model-resolution
+error there.
 Copilot's agent files take a model but no effort, so a role's effort goes into
 Copilot's `settings.json` as `subagents.agents.<agent-name>.effortLevel`, the
 per-subagent setting behind its `/subagents` command.

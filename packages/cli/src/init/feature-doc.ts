@@ -118,12 +118,21 @@ export const FEATURE_HEADER_WIDTH = 76 - 2; // COMMENT_WIDTH - "# " prefix
  * PROVIDER name, not the feature id (ADR 0031). The token is the repo
  * credential, resolved by the `GIT_TOKEN__<PROVIDER>_…` convention, so
  * `GITHUB_API_TOKEN` reads better than the id-derived `GITHUB_CLI_API_TOKEN`
- * and lines up with the convention the builder already uses. This is the
- * one deliberate exception to the generic rule below.
+ * and lines up with the convention the builder already uses.
  */
 const PROVIDER_TOKEN_VAR: Record<string, string> = {
   'github-cli': 'GITHUB_API_TOKEN',
   'gitlab-cli': 'GITLAB_API_TOKEN',
+};
+
+/**
+ * OpenCode's `model` and `effort` say in the env file that they are the
+ * default: next to them stand the models of the agent roles, which have
+ * variables of their own.
+ */
+const OPENCODE_VAR: Record<string, string> = {
+  model: 'OPENCODE_DEFAULT_MODEL',
+  effort: 'OPENCODE_DEFAULT_MODEL_EFFORT',
 };
 
 /**
@@ -133,9 +142,10 @@ const PROVIDER_TOKEN_VAR: Record<string, string> = {
  *   atlassian:1   + apiToken      → ATLASSIAN_API_TOKEN
  *   claude-code:1 + apiKey        → CLAUDE_CODE_API_KEY
  *
- * The one exception is the repo-provider CLI features' `apiToken`
- * (github-cli / gitlab-cli → GITHUB_API_TOKEN / GITLAB_API_TOKEN); see
- * `PROVIDER_TOKEN_VAR`.
+ * Two exceptions: the repo-provider CLI features' `apiToken`
+ * (github-cli / gitlab-cli → GITHUB_API_TOKEN / GITLAB_API_TOKEN), see
+ * `PROVIDER_TOKEN_VAR`, and OpenCode's `model` and `effort`, see
+ * `OPENCODE_VAR`.
  *
  * It is a monoceros-side placeholder key — NOT the env var the tool
  * itself reads (the value is passed as the feature's option), so a
@@ -146,6 +156,9 @@ export function featureOptionVarName(ref: string, optionKey: string): string {
   const id = leaf.split('@')[0]!.split(':')[0]!;
   if (optionKey === 'apiToken' && PROVIDER_TOKEN_VAR[id]) {
     return PROVIDER_TOKEN_VAR[id]!;
+  }
+  if (id === 'opencode' && OPENCODE_VAR[optionKey]) {
+    return OPENCODE_VAR[optionKey]!;
   }
   const idSnake = id.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase();
   const optSnake = optionKey

@@ -6,6 +6,15 @@ import {
 import type { FeatureManifestSummary } from '../src/init/manifest.js';
 
 describe('featureOptionVarName', () => {
+  it("names OpenCode's model and effort as the default, next to the roles'", () => {
+    const ref = 'ghcr.io/getmonoceros/monoceros-features/opencode:1';
+    expect(featureOptionVarName(ref, 'model')).toBe('OPENCODE_DEFAULT_MODEL');
+    expect(featureOptionVarName(ref, 'effort')).toBe(
+      'OPENCODE_DEFAULT_MODEL_EFFORT',
+    );
+    expect(featureOptionVarName(ref, 'apiToken')).toBe('OPENCODE_API_TOKEN');
+  });
+
   it('derives <FEATURE_ID>_<OPTION> uniformly', () => {
     const atl = 'ghcr.io/getmonoceros/monoceros-features/atlassian:1';
     expect(featureOptionVarName(atl, 'apiToken')).toBe('ATLASSIAN_API_TOKEN');

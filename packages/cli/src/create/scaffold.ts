@@ -17,7 +17,10 @@ import { notesDirInContainer } from './feature-notes.js';
 import { refreshLogInContainer } from './refresh-log.js';
 import { writeMcpRegistrations } from './mcp-registration.js';
 import { isWsl, windowsSshPort } from '../devcontainer/ssh-attach.js';
-import { writeOpencodeConfig } from './opencode-config.js';
+import {
+  validateOpencodeOptions,
+  writeOpencodeConfig,
+} from './opencode-config.js';
 import { validateAgentRoles, writeAgentRoles } from './agent-roles.js';
 import { writeDiscovery } from './discovery-atlassian.js';
 import { writeFeatureSkillsCleanup } from './feature-skills.js';
@@ -128,6 +131,7 @@ export function validateOptions(opts: CreateOptions): void {
   // nothing between here and the running agent looks at them again. A typo
   // therefore surfaces mid-chain, on the user's clock and bill.
   validateAgentRoles(opts);
+  validateOpencodeOptions(opts.features);
   if (!opts.name || !/^[a-zA-Z0-9._-]+$/.test(opts.name)) {
     throw new Error(
       `Invalid solution name: ${JSON.stringify(opts.name)}. Use letters, digits, '.', '_' or '-'.`,

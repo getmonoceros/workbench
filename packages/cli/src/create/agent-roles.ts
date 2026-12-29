@@ -179,23 +179,19 @@ function declared(
  * What one role runs on in one agent. Each agent is configured under its own
  * name in the `roles:` block, so nothing is guessed from the spelling of a
  * value. Unset means the session's model and effort, except in OpenCode: there
- * a role falls back to the `opencode` feature's own `model`, as the old
- * `opencode-roles` did, and takes a variant only together with a model of its
- * own, because a variant belongs to a model and an unknown one is a
- * model-resolution error rather than a no-op.
+ * a role falls back to the `opencode` feature's own `model` and `effort`, and
+ * takes a variant only together with the model it belongs to, because an
+ * unknown one is a model-resolution error rather than a no-op.
  */
 export function roleSettings(
   roles: RolesBlock | undefined,
   role: Role,
   agent: Agent,
-  opencodeFallbackModel = '',
+  opencodeFallback: RoleSettings = { model: '', effort: '' },
 ): RoleSettings {
-  const { model, effort } = declared(roles, role, agent);
-  if (agent !== 'opencode') return { model, effort };
-  return {
-    model: model || opencodeFallbackModel,
-    effort: model ? effort : '',
-  };
+  const own = declared(roles, role, agent);
+  if (agent !== 'opencode' || own.model) return own;
+  return { ...opencodeFallback };
 }
 
 /** The coding agents this workbench carries, by their feature. */
@@ -554,14 +550,13 @@ export async function writeAgentRoles(
     );
   }
 
-  const opencodeFallback = str(
-    featureOptions(opts.features, 'opencode'),
-    'model',
-  );
+  const opencodeOptions = featureOptions(opts.features, 'opencode');
+  const opencodeFallback: RoleSettings = {
+    model: str(opencodeOptions, 'model'),
+    effort: str(opencodeOptions, 'effort'),
+  };
   reportIgnoredSettings(resolved.roles, agents);
-  const opencode = opencodeMajor(
-    str(featureOptions(opts.features, 'opencode'), 'version'),
-  );
+  const opencode = opencodeMajor(str(opencodeOptions, 'version'));
 
   for (const agent of agents) {
     const layout = agentLayout(targetDir, agent);

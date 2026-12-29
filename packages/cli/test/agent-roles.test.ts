@@ -849,6 +849,24 @@ describe('writeAgentRoles', () => {
       expect(JSON.parse(await read(settings)).subagents).toBeUndefined();
     });
 
+    // The effort is a variant of the model, so the two go together.
+    it('gives an OpenCode role the default model with its effort, or its own', () => {
+      const fallback = { model: 'a/default', effort: 'high' };
+      const of = (settings: Record<string, string>) =>
+        roleSettings(
+          { planner: { opencode: settings } },
+          'planner',
+          'opencode',
+          fallback,
+        );
+      expect(of({})).toEqual(fallback);
+      expect(of({ model: 'b/own' })).toEqual({ model: 'b/own', effort: '' });
+      expect(of({ model: 'b/own', effort: 'max' })).toEqual({
+        model: 'b/own',
+        effort: 'max',
+      });
+    });
+
     it('keeps the effort for Copilot', () => {
       expect(
         roleSettings(

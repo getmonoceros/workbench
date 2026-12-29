@@ -1040,9 +1040,21 @@ describe('add-*/remove-* against the yml', () => {
     expect(fresh).toMatch(/version: ["']2["']/);
     // Does nothing in OpenCode 2, so a new entry does not carry it.
     expect(fresh).not.toContain('lsp');
+    // Model and effort come from the env file, where `add-feature` asks for them.
+    expect(fresh).toContain('model: ${OPENCODE_DEFAULT_MODEL}');
+    expect(fresh).toContain('effort: ${OPENCODE_DEFAULT_MODEL_EFFORT}');
+    const env = await fs.readFile(
+      path.join(home, 'container-configs', 'demo.env'),
+      'utf8',
+    );
+    expect(env).toMatch(/^OPENCODE_DEFAULT_MODEL=$/m);
+    expect(env).toMatch(/^OPENCODE_DEFAULT_MODEL_EFFORT=$/m);
 
     // The same entry as it was written before OpenCode 2.
-    const old = fresh.replace(/^( *)version: ["']2["']\n/m, '$1lsp: false\n');
+    const old = fresh
+      .replace(/^( *)version: ["']2["']\n/m, '$1lsp: false\n')
+      .replace('model: ${OPENCODE_DEFAULT_MODEL}', 'model: ""')
+      .replace(/^ *effort: .*\n/m, '');
     await writeYml('demo', old);
     await add();
     expect(await ymlOf('demo')).toBe(old);

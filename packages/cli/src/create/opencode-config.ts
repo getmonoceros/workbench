@@ -64,6 +64,39 @@ export function opencodeMajor(version: string): 1 | 2 {
   return major !== undefined && Number(major) >= 2 ? 2 : 1;
 }
 
+type FeatureOptions = NonNullable<CreateOptions['features']>[string];
+
+/** The opencode feature's options, undefined when the yml has no such feature. */
+function opencodeOptions(
+  features: CreateOptions['features'],
+): FeatureOptions | undefined {
+  const entry = Object.entries(features ?? {}).find(
+    ([ref]) => matchMonocerosFeature(ref)?.name === 'opencode',
+  );
+  return entry && (entry[1] ?? {});
+}
+
+function optionText(options: FeatureOptions, key: string): string {
+  const value = options[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * Refuse an effort without a model, before anything is built. The effort is a
+ * variant of the model next to it, so on its own it would do nothing.
+ */
+export function validateOpencodeOptions(
+  features: CreateOptions['features'],
+): void {
+  const options = opencodeOptions(features);
+  if (!options) return;
+  const effort = optionText(options, 'effort');
+  if (!effort || optionText(options, 'model')) return;
+  throw new Error(
+    `opencode: the effort is set to '${effort}', but there is no model. In OpenCode the effort is a variant of the model, so it needs one. Set OPENCODE_DEFAULT_MODEL in the env file or \`model\` in the yml, or leave the effort empty as well.`,
+  );
+}
+
 /**
  * Write OpenCode's global config into the container's
  * `home/.config/opencode/opencode.json`, derived from the opencode
@@ -117,15 +150,12 @@ export async function writeOpencodeConfig(
   services: CreateOptions['services'] = [],
 ): Promise<void> {
   if (!features) return;
-  const entry = Object.entries(features).find(
-    ([ref]) => matchMonocerosFeature(ref)?.name === 'opencode',
-  );
-  if (!entry) return; // no opencode feature → nothing to configure
+  const options = opencodeOptions(features);
+  if (!options) return; // no opencode feature → nothing to configure
 
-  const options = entry[1] ?? {};
-  const str = (key: string): string =>
-    typeof options[key] === 'string' ? (options[key] as string).trim() : '';
+  const str = (key: string): string => optionText(options, key);
   const model = str('model');
+  const effort = str('effort');
   const apiToken = str('apiToken');
   const npm = str('npm');
   const baseUrl = str('baseUrl');
@@ -297,6 +327,7 @@ export async function writeOpencodeConfig(
     }
     config.model = model;
   }
+  await writeDefaultEffort(targetDir, config, { model, effort });
 
   const parsed = parseOpencodeModel(model);
 
@@ -339,6 +370,66 @@ export async function writeOpencodeConfig(
     await writeTuiConfig(path.dirname(file), theme);
   } else if (theme) {
     await writeCliTheme(path.dirname(file), theme);
+  }
+}
+
+/** The two agents a builder switches between in OpenCode. */
+const PRIMARY_AGENTS = ['build', 'plan'] as const;
+
+/**
+ * The effort of the default model. Neither major takes it there: a variant on
+ * the top-level `model` is dropped without a word, in every spelling. Both take
+ * it on an agent that names its model, so it goes to the two built-in ones. A
+ * model picked in the TUI or with `-m` still wins, as it does over `model`.
+ *
+ * What was written is recorded, so the next apply can take exactly that out
+ * again and leaves an `agent.build` the builder wrote alone.
+ */
+async function writeDefaultEffort(
+  targetDir: string,
+  config: Record<string, unknown>,
+  wanted: { model: string; effort: string },
+): Promise<void> {
+  const record = path.join(
+    targetDir,
+    '.monoceros',
+    'opencode-default-effort.json',
+  );
+  let written: { model?: unknown; effort?: unknown } = {};
+  try {
+    written = JSON.parse(await fsp.readFile(record, 'utf8')) ?? {};
+  } catch {
+    // Nothing recorded: whatever stands there is the builder's.
+  }
+
+  const isObject = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  const agents = isObject(config.agent) ? config.agent : {};
+  for (const name of PRIMARY_AGENTS) {
+    const agent = isObject(agents[name]) ? agents[name] : {};
+    if (
+      written.model &&
+      agent.model === written.model &&
+      agent.variant === written.effort
+    ) {
+      delete agent.model;
+      delete agent.variant;
+    }
+    if (wanted.effort && !agent.model && !agent.variant) {
+      agent.model = wanted.model;
+      agent.variant = wanted.effort;
+    }
+    if (Object.keys(agent).length > 0) agents[name] = agent;
+    else delete agents[name];
+  }
+  if (Object.keys(agents).length > 0) config.agent = agents;
+  else delete config.agent;
+
+  if (wanted.effort) {
+    await fsp.mkdir(path.dirname(record), { recursive: true });
+    await fsp.writeFile(record, `${JSON.stringify(wanted, null, 2)}\n`);
+  } else {
+    await fsp.rm(record, { force: true });
   }
 }
 

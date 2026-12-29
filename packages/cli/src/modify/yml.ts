@@ -649,17 +649,19 @@ export function addFeatureToDoc(
     for (const key of Object.keys(summary?.optionsMeantByAbsence ?? {})) {
       if (!(key in existingJs)) delete own[key];
     }
+    // Nor is one that spells out a default, or leaves out an option new
+    // entries reference from the env. Without this an entry from before
+    // `model: ${VAR}` would be refused for its `model: ""`.
+    const isDefault = (key: string, value: unknown): boolean =>
+      value === undefined || value === summary?.optionDefaults[key];
     const wanted = withHints(own);
-    // Nor is one that spells out a default new entries leave away.
-    const present = Object.fromEntries(
-      Object.entries(existingJs).filter(
-        ([key, value]) =>
-          key in wanted || value !== summary?.optionDefaults[key],
-      ),
+    const keys = new Set([...Object.keys(existingJs), ...Object.keys(wanted)]);
+    const same = [...keys].every(
+      (key) =>
+        existingJs[key] === wanted[key] ||
+        (!(key in own) && isDefault(key, existingJs[key])),
     );
-    if (JSON.stringify(present) === JSON.stringify(wanted)) {
-      return false;
-    }
+    if (same) return false;
     throw new Error(
       `Feature ${label} is already configured with different options. Remove it first (\`monoceros remove-feature ${opts.containerName ?? '<name>'} ${label}\`) before re-adding.`,
     );
