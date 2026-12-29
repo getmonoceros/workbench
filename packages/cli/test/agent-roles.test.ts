@@ -508,6 +508,20 @@ describe('writeAgentRoles', () => {
       expect(briefing).toContain('ask before you start');
     });
 
+    // Two from the same real run. The app of a German user came out English,
+    // because the rule about repository text covered the interface as well. And
+    // an empty directory got no repository, because it "was already there", so
+    // nothing was committed and the reviewer had no diff.
+    it("writes the interface in the user's language and puts an empty directory under git", async () => {
+      await write(all);
+      const planner = await claudeAgent('planner');
+      const developer = await claudeAgent('developer');
+      expect(planner).toContain('What the app shows its users is not covered');
+      expect(developer).toMatch(/What the app shows its users is in the\s/);
+      expect(planner).toContain('An empty directory counts as new');
+      expect(developer).toMatch(/in a directory that\s+already had files/);
+    });
+
     // A `!`…`` line runs before the skill loads and is not a prompt anyone can
     // approve: in every mode but auto it aborted the skill. And only Claude
     // Code runs them. So the skills ask for the commands they need instead.

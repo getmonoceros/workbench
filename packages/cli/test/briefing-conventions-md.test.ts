@@ -24,6 +24,9 @@ describe('.monoceros/conventions.md generator', () => {
     // the user can override it for the whole project.
     expect(md).toContain('Talk to the user in whatever language they use.');
     expect(md).toContain('If they want the project in another language');
+    // A real run gave a German user an English app, because the planner read
+    // the repo rule as covering the interface.
+    expect(md).toContain('**What an app shows its users is not repo text.**');
     expect(md).toContain('monoceros tunnel demo <service>');
   });
 

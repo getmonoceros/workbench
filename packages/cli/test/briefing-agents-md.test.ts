@@ -51,6 +51,7 @@ describe('AGENTS.md generator', () => {
       '- Write everything that goes into the repo in English',
     );
     expect(md).toContain('- Read service credentials, hosts and URLs from the');
+    expect(md).toContain('what an app shows its users (headings, buttons');
     expect(md).toContain('- A server needs two things:');
     // In the rules and not only in servers.md: a session that never opens the
     // chapter still has to know that a page needs a server and an address.

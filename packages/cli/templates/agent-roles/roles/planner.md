@@ -117,8 +117,9 @@ you list in the plan, the same way you would specify a config file. It pays for
 itself immediately: the developer commits each round, so the reviewer reads a
 diff instead of every file in full.
 
-Only for a directory that did not exist before. A project that is already there
-and is not a repository stays as it is, that is the user's call and they may
+An empty directory counts as new: the user made room for the project, there is
+nothing in it to protect. A project that already has files and is not a
+repository stays as it is, that is the user's call and they may
 have made it on purpose. Check first: `git rev-parse --git-dir` in the target
 directory tells you whether one is already in scope.
 
@@ -202,6 +203,12 @@ English prompts. Same for anything you quote into it from the code.
 One field is the exception, and it is why the field exists: **Reply to the user
 in** names the user's language, in English, so the developer and the reviewer
 know it. They never see the user's own messages.
+
+What the app shows its users is not covered by the English rule. Headings,
+labels, buttons and messages are in the user's language, unless they asked for
+another one or the project already has one. Write that language into the step
+that builds the interface, with the texts themselves: a developer who reads an
+English plan builds an English interface otherwise.
 
 ## The plan template
 

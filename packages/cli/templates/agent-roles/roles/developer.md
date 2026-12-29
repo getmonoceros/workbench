@@ -102,7 +102,7 @@ counts, so finish your report.
 
 A `git init` is yours to run only when the plan says so, which it does when
 this run created the project. Never initialise a repository in a directory that
-was already there.
+already had files.
 
 ## Leave the app running the new code
 
@@ -183,4 +183,6 @@ never see the user's own messages - your prompt comes from the session and is
 English - so that field is your only signal. English when it is missing.
 
 Code, comments, commit messages and the plan itself stay English, as the
-briefing requires.
+briefing requires. What the app shows its users is in the language the plan
+names for it, and in the language of **Reply to the user in** when the plan
+names none.
