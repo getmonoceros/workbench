@@ -51,7 +51,13 @@ describe('AGENTS.md generator', () => {
       '- Write everything that goes into the repo in English',
     );
     expect(md).toContain('- Read service credentials, hosts and URLs from the');
-    expect(md).toContain('- A server needs three things:');
+    expect(md).toContain('- A server needs two things:');
+    // In the rules and not only in servers.md: a session that never opens the
+    // chapter still has to know that a page needs a server and an address.
+    expect(md).toContain(
+      '- Whatever the user looks at in a browser gets a server',
+    );
+    expect(md).toContain('`http://demo-<app>.localhost`, with nothing to do');
     expect(md).toContain(
       '- Start and stop servers with `monoceros-ctl start|stop|logs <app>`',
     );

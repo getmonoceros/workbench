@@ -166,8 +166,8 @@ reaches it. Structure it as:
    the app is still unreachable. Write "none" only when the plan's section says
    none.
 5. **Running** - what you started or restarted and where it can be seen: the
-   target, and the URL from the briefing (`<container>.localhost` or
-   `<container>-<port>.localhost`). "not started, no launch target" when there
+   target, and the URL as `.monoceros/servers.md` gives it
+   (`<container>-<app>.localhost`). "not started, no launch target" when there
    is none. The user's next move after reading the report is usually to look at
    the thing, so hand them the link instead of the fact that tests passed.
 

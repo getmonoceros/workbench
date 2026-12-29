@@ -33,7 +33,7 @@ import {
   ensureProxy,
   type DockerExec as ProxyDockerExec,
 } from './index.js';
-import { routeTable } from './project-routes.js';
+import { routeTable, writeRouteInfo } from './project-routes.js';
 import { managedRoutes } from '../config/managed-apps.js';
 
 /** Where the sync keeps the signature of the last `apps.d` run. */
@@ -52,7 +52,8 @@ const APPS_SIGNATURE = path.join(MANAGED_APPS_DIR, '.signature');
  *      container, and runs only when the workspace changed since the last
  *      run (or for apply).
  *   2. The dynamic config is rewritten: declared ports, exposed services,
- *      managed processes and project routes.
+ *      managed processes and project routes. `monoceros-ctl` gets the same
+ *      facts in `.monoceros/routes.json`.
  *   3. When it changed and holds a managed process or a project, the proxy is
  *      ensured and the workspace joins its network, so a workbench without a
  *      declared port does not answer 502.
@@ -190,6 +191,11 @@ export async function syncRoutes(
     services,
   });
   const changed = (await readOrNull(file)) !== prev;
+  const { hostPort } = await readMachineSettings({
+    monocerosHome: home,
+    notify: () => {},
+  });
+  await writeRouteInfo(name, home, { hostPort, ports });
 
   // 3. The proxy, and the workspace on its network. Declared ports and
   //    exposed services get both from `apply` / `start` already; a managed
@@ -201,10 +207,6 @@ export async function syncRoutes(
       (await routeTable(name, home, { ports, httpServices: services })).projects
         .length > 0)
   ) {
-    const { hostPort } = await readMachineSettings({
-      monocerosHome: home,
-      notify: () => {},
-    });
     await ensureProxy({
       ...(opts.proxyDocker ? { docker: opts.proxyDocker } : {}),
       monocerosHome: home,

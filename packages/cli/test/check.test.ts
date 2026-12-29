@@ -372,7 +372,8 @@ describe('runCheck', () => {
       JSON.stringify({
         targets: [
           { name: 'web', command: 'npm run dev -- --host 0.0.0.0', port: 3000 },
-          { name: 'admin', command: 'npm run admin', port: 4200 },
+          // Not in the yml, but the project's own address reaches it.
+          { name: 'docs', command: 'npm run docs', port: 5000 },
           {
             name: 'api',
             command: 'npm run api -- --host 127.0.0.1',
@@ -381,16 +382,29 @@ describe('runCheck', () => {
         ],
       }),
     );
+    // Deeper than a project directory: no address of its own.
+    await file(
+      'projects/web/admin/.monoceros/launch.json',
+      JSON.stringify({
+        targets: [{ name: 'admin', command: 'npm run admin', port: 4200 }],
+      }),
+    );
 
     const report = await runCheck(NAME, checkOpts());
     const launch = report.findings.filter((f) => f.rule === 'launch-config');
-    expect(launch.map((f) => f.where)).toEqual([
-      'projects/web/.monoceros/launch.json → admin',
+    const byWhere = new Map(launch.map((f) => [f.where, f]));
+    expect([...byWhere.keys()].sort()).toEqual([
       'projects/web/.monoceros/launch.json → api',
+      'projects/web/admin/.monoceros/launch.json → admin',
     ]);
-    expect(launch[0]!.what).toContain('Port 4200 is not exposed');
-    expect(launch[0]!.fix).toContain('monoceros add-port acme 4200');
-    expect(launch[1]!.what).toContain('--host 127.0.0.1');
+    const admin = byWhere.get(
+      'projects/web/admin/.monoceros/launch.json → admin',
+    )!;
+    expect(admin.what).toContain('Port 4200 is not exposed');
+    expect(admin.fix).toContain('monoceros add-port acme 4200');
+    expect(
+      byWhere.get('projects/web/.monoceros/launch.json → api')!.what,
+    ).toContain('--host 127.0.0.1');
   });
 
   it('flags a readyTimeout the pinned runtime is too old to honour', async () => {

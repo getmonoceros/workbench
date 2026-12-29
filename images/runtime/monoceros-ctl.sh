@@ -124,14 +124,45 @@ launch_json() {
 run_dir()     { printf '%s/.monoceros/run/%s\n' "$WS" "$1"; }
 log_dir()     { printf '%s/logs/%s\n' "$WS" "$1"; }
 
-# The address a started target answers on: a managed app has its own route
-# (<name>-<app>.localhost), a project app the one of its declared port.
-target_url() { # <app> <port>
-  if is_managed "$1"; then
-    printf 'http://%s-%s.localhost\n' "$NAME" "$1"
-  else
-    printf 'http://%s-%s.localhost\n' "$NAME" "$2"
+# What the host knows about the routes: Traefik's host port, the ports declared
+# in the yml, the projects with a route and the ones whose name is taken. The CLI
+# rewrites the file on every route change. An older CLI does not write it.
+route_info() { # <jq args…>
+  jq -r "$@" "$WS/.monoceros/routes.json" 2>/dev/null || true
+}
+
+# Whether the proxy routes the project itself. A project the agent has just
+# created is not in the file yet and gets its route within a second, so one
+# directly under projects/ counts unless its name is taken. An app deeper down
+# has a route only when the yml names a repository there.
+project_routed() { # <app>
+  case "$1" in
+    */*) [ "$(route_info --arg a "$1" '.projects | any(. == $a)')" = true ] ;;
+    *) [ "$(route_info --arg a "$1" '.collisions | any(. == $a)')" != true ] ;;
+  esac
+}
+
+# The addresses a started target answers on, the project's own first: its first
+# port is <name>-<project>.localhost, any other <name>-<project>-<port>. A port
+# declared in the yml has <name>-<port>.localhost on top. A managed app has
+# exactly one, <name>-<app>.localhost. Prints nothing when there is no route.
+target_urls() { # <app> <port>
+  local app="$1" port="$2" suffix host first out=""
+  suffix="$(route_info '.hostPort | select(. != 80) | ":\(.)"')"
+  if is_managed "$app"; then
+    printf 'http://%s-%s.localhost%s\n' "$NAME" "$app" "$suffix"
+    return
   fi
+  if project_routed "$app"; then
+    host="$NAME-${app//\//-}"
+    first="$(jq -r 'first((.targets // .configurations)[].port | numbers)' "$(launch_json "$app")")"
+    [ "$first" = "$port" ] || host="$host-$port"
+    out="http://$host.localhost$suffix"
+  fi
+  if [ "$(route_info --argjson p "$port" '.ports | any(. == $p)')" = true ]; then
+    out="${out:+$out · }http://$NAME-$port.localhost$suffix"
+  fi
+  printf '%s\n' "$out"
 }
 
 require_launch() {
@@ -395,8 +426,10 @@ start_one() {
     fi
     if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
       exec 3>&- 2>/dev/null || true
+      local urls
+      urls="$(target_urls "$app" "$port")"
       target_line "${C_GREEN}✓${C_RESET}" "$target" \
-        "$(target_url "$app" "$port")    ${C_GREY}pid $pid${C_RESET}"
+        "${urls:-running on port $port, without an address (on the host: monoceros add-port $NAME $port)}    ${C_GREY}pid $pid${C_RESET}"
       return 0
     fi
     sleep 0.2

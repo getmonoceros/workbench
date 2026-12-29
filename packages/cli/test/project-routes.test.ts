@@ -302,6 +302,30 @@ describe('syncRoutes (#155, ADR 0074)', () => {
     ).rejects.toThrow();
   });
 
+  it('tells the container its addresses, for monoceros-ctl to print', async () => {
+    await yml(
+      'acme',
+      'services:\n  - name: postgres\n    image: postgres:18\nrouting:\n  ports:\n    - 3000\n',
+    );
+    await fs.writeFile(
+      path.join(home, 'monoceros-config.env'),
+      'MONOCEROS_HOST_PORT=8080\n',
+    );
+    await launch('shop', [5173]);
+    await launch('postgres', [4000]);
+    await sync();
+    expect(
+      JSON.parse(
+        readFileSync(path.join(root(), '.monoceros', 'routes.json'), 'utf8'),
+      ),
+    ).toEqual({
+      hostPort: 8080,
+      ports: [3000],
+      projects: ['shop'],
+      collisions: ['postgres'],
+    });
+  });
+
   it('asks no feature on a workbench without features or processes', async () => {
     await yml('acme', '');
     await fs.mkdir(path.join(root(), 'projects', 'shop', 'notes'), {

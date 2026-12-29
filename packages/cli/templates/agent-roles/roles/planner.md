@@ -102,8 +102,8 @@ one it cannot:
   made differently next time. Where your prompt says an answer was assumed
   rather than given, write it as assumed.
 - Put anything the developer cannot do into "Host steps", as the exact
-  commands, not mixed into the numbered steps. A port that has to be exposed, a
-  service that has to be added, a credential the user must place: it belongs
+  commands, not mixed into the numbered steps. A service that has to be added,
+  a language that is missing, a credential the user must place: it belongs
   there, because the developer is told to repeat that section verbatim and
   would otherwise drop it. Write "none" when there is nothing.
 
@@ -265,8 +265,9 @@ Anything that can only be done on the host, outside the container, and that the
 work needs in order to be usable. The developer cannot do these and must
 repeat them verbatim in its final report, or they are lost.
 
-- <e.g. `monoceros add-port <name> 3000` plus `monoceros apply <name>`, because
-  the container exposes no port for the server yet>
+- <e.g. `monoceros add-service <name> postgres` plus `monoceros apply <name>`,
+  because the container has no database yet. A server needs no host step: its
+  launch config gives it an address>
 - <write "none" when there are none, do not delete the section>
 
 ## Out of scope

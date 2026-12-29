@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import path from 'node:path';
 import { readConfig } from '../config/io.js';
 import {
   projectCandidates,
@@ -99,6 +100,71 @@ export function projectHosts(name: string, route: ProjectRoute): string[] {
     `${name}-${route.label}`,
     ...route.ports.map((p) => `${name}-${route.label}-${p}`),
   ];
+}
+
+/**
+ * Every address a project's target answers on: the project's own one first,
+ * then the one a port declared in the yml has. Empty when the proxy has no
+ * route for it.
+ */
+export function targetUrls(
+  name: string,
+  project: string,
+  port: number,
+  routes: {
+    projects: readonly ProjectRoute[];
+    ports: readonly number[];
+    hostPort: number;
+  },
+): string[] {
+  const hosts: string[] = [];
+  const route = routes.projects.find((r) => r.project === project);
+  if (route?.ports.includes(port)) {
+    const host = `${name}-${route.label}`;
+    hosts.push(route.ports[0] === port ? host : `${host}-${port}`);
+  }
+  if (routes.ports.includes(port)) hosts.push(`${name}-${port}`);
+  const suffix = routes.hostPort === 80 ? '' : `:${routes.hostPort}`;
+  return hosts.map((h) => `http://${h}.localhost${suffix}`);
+}
+
+/** Where `writeRouteInfo` puts the routes, relative to the workspace root. */
+export const ROUTE_INFO = path.join('.monoceros', 'routes.json');
+
+/**
+ * Tell the container which addresses exist. `monoceros-ctl start` prints the
+ * address of what it started, and neither the yml nor Traefik's host port is
+ * visible in there. Written on every route change, so `add-port` and
+ * `remove-port` show without an `apply`. No-op before the first `apply`.
+ */
+export async function writeRouteInfo(
+  name: string,
+  home: string,
+  info: { hostPort: number; ports: readonly number[] },
+): Promise<void> {
+  const root = containerDir(name, home);
+  try {
+    await fs.access(root);
+  } catch {
+    return;
+  }
+  const { projects, collisions } = await routeTable(name, home, {
+    ports: [...info.ports],
+  });
+  const file = path.join(root, ROUTE_INFO);
+  const body = `${JSON.stringify(
+    {
+      hostPort: info.hostPort,
+      ports: info.ports,
+      projects: projects.map((r) => r.project),
+      collisions: collisions.map((c) => c.project),
+    },
+    null,
+    2,
+  )}\n`;
+  if ((await fs.readFile(file, 'utf8').catch(() => '')) === body) return;
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, body);
 }
 
 interface Facts {

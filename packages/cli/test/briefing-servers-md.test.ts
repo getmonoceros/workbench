@@ -10,15 +10,10 @@ import {
 import { globalGitignoreContent } from '../src/create/scaffold.js';
 
 describe('.monoceros/servers.md generator', () => {
-  it('always briefs the launch config, with an add-port step when no ports exist', () => {
+  it('briefs the launch config with and without exposed ports', () => {
     const noPorts = generateServersMd({ containerName: 'demo', ports: [] });
-    // Emitted even with zero ports: otherwise a port-less workbench leaves the
-    // agent with no hint the launch-config mechanism exists at all.
     expect(noPorts).toContain('# Running a long-running server');
     expect(noPorts).toContain('projects/<app>/.monoceros/launch.json');
-    // It resolves the chicken-and-egg: have the user add a port first.
-    expect(noPorts).toContain('This container exposes **no ports yet**');
-    expect(noPorts).toContain('monoceros add-port demo <port>');
     // The example carries a placeholder port, not an invented real one.
     expect(noPorts).toContain('"port": <port>');
 
@@ -27,7 +22,28 @@ describe('.monoceros/servers.md generator', () => {
       ports: [5173],
     });
     expect(withPorts).toContain('"port": 5173');
-    expect(withPorts).not.toContain('This container exposes **no ports yet**');
+  });
+
+  // A real run built a todo app without a server, because the briefing said a
+  // container without exposed ports has nothing to serve on. It handed the
+  // user a `/workspaces/…` path no browser on the host can open.
+  it('gives a server its address from the launch config, without a host step', () => {
+    const md = generateServersMd({
+      containerName: 'demo',
+      ports: [],
+      hostPort: 8080,
+    });
+    expect(md).toContain('`http://demo-<app>.localhost:8080`');
+    expect(md).toContain('`http://demo-<app>-<port>.localhost:8080`');
+    expect(md).toContain('no `add-port`, no `apply`');
+    expect(md).not.toContain('no ports yet');
+    expect(md).not.toContain('must be a port exposed');
+    expect(md).toContain('A static page is no exception');
+    // add-port stays for what has no address of its own.
+    expect(md.indexOf('Two cases have no address')).toBeLessThan(
+      md.indexOf('monoceros add-port demo <port>'),
+    );
+    expect(md).not.toContain('monoceros apply demo');
   });
 
   it('shows a multi-server default set and tells the agent to keep later servers in it', () => {
@@ -92,21 +108,21 @@ describe('.monoceros/servers.md generator', () => {
     expect(md).toContain('monoceros-ctl start <app>');
   });
 
-  it('carries the host-port suffix into the 502 note and the HMR hint', () => {
+  it('carries the host-port suffix into the addresses and the HMR hint', () => {
     const md = generateServersMd({
       containerName: 'demo',
       ports: [3000],
       hostPort: 8080,
     });
-    expect(md).toContain('`demo.localhost:8080` returns 502 Bad Gateway');
+    expect(md).toContain('`http://demo-<app>.localhost:8080`');
     expect(md).toContain('`<name>.localhost:8080`');
 
     const default80 = generateServersMd({
       containerName: 'demo',
       ports: [3000],
     });
-    expect(default80).toContain('`demo.localhost` returns 502 Bad Gateway');
-    expect(default80).not.toContain('demo.localhost:80');
+    expect(default80).toContain('`http://demo-<app>.localhost`');
+    expect(default80).not.toContain('.localhost:80');
   });
 
   // A real agent run lost 598 of its 617 tool-seconds to five calls: three

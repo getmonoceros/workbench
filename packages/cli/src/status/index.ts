@@ -23,6 +23,7 @@ import {
   serviceProxyUrl,
   type ProxyUrl,
 } from '../proxy/dynamic.js';
+import { routeTable, targetUrls } from '../proxy/project-routes.js';
 import { httpServices } from '../config/http-services.js';
 import {
   effectiveLimits,
@@ -90,14 +91,17 @@ export interface AppTargetState {
   target: string;
   port: number | null;
   /**
-   * Whether the target's port is exposed in the yml, i.e. whether the
-   * proxy has a route for it. `null` when the target declares no port.
+   * Whether the proxy has a route for the target's port: the project's own,
+   * or the one of a port the yml declares. `null` when the target declares no
+   * port.
    * A target with `false` here can run and still be unreachable from the
    * outside - the mismatch `monoceros check` reports as a finding, shown
    * here because this is where a builder looks when the app does not
    * answer.
    */
   portRouted: boolean | null;
+  /** The addresses the port answers on, the project's own first. */
+  urls: string[];
   default: boolean;
   /**
    * `true`/`false` when live state is known (container up + runtime supports
@@ -139,8 +143,6 @@ export interface StatusModel {
   managed: AppTargetState[];
   /** The `status.d` reports, when the container runs. */
   featureStatus: FeatureStatus[];
-  /** Traefik's host port, for the managed processes' addresses. */
-  hostPort: number;
   ports: ProxyUrl[];
   builtIn: { languages: string[]; features: string[] };
   /** Whether this machine enforces the catalog default limits (ADR 0062). */
@@ -299,19 +301,28 @@ export async function gatherStatus(
 
   // ── apps: host-side inventory, overlaid with live state when possible ─
   const apps: AppTargetState[] = [];
+  const { projects } = await routeTable(name, opts.home, {
+    ports: declaredPorts,
+  });
   for (const app of await listApps(name, opts.home)) {
     const cfg = await readLaunchConfig(name, app, opts.home);
     if (!cfg) continue;
     for (const t of cfg.configurations) {
       const port = typeof t.port === 'number' ? t.port : null;
+      const urls =
+        port === null
+          ? []
+          : targetUrls(name, app, port, {
+              projects,
+              ports: declaredPorts,
+              hostPort,
+            });
       apps.push({
         app,
         target: t.name,
         port,
-        // A target's port only reaches a browser when the yml exposes it.
-        // Without this, status printed the `.localhost` URL for a target
-        // the proxy has no route for at all.
-        portRouted: port === null ? null : declaredPorts.includes(port),
+        portRouted: port === null ? null : urls.length > 0,
+        urls,
         default: t.default === true,
         running: undefined,
         pid: null,
@@ -327,6 +338,7 @@ export async function gatherStatus(
         target: t.name,
         port: typeof t.port === 'number' ? t.port : null,
         portRouted: true,
+        urls: [managedProxyUrl(name, app, hostPort)],
         default: t.default === true,
         running: undefined,
         pid: null,
@@ -429,7 +441,6 @@ export async function gatherStatus(
     ...(appStateNote ? { appStateNote } : {}),
     managed,
     featureStatus,
-    hostPort,
     ports,
     builtIn: { languages, features },
     enforceDefaultLimits,
@@ -567,8 +578,8 @@ function unmountedConfigLines(
 }
 
 /**
- * Ports an app's targets declare that the yml does not expose, with the
- * one command that exposes them. Shared by the full view and the
+ * Ports an app's targets declare that have no address (an app deeper than a
+ * project directory, or a project whose name is taken), with the one command that exposes them. Shared by the full view and the
  * per-app view so a narrowed `status` says the same thing.
  */
 function unexposedPortLines(
@@ -601,17 +612,12 @@ function unexposedPortLines(
   ];
 }
 
-function appTargetDetail(p: Palette, name: string, t: AppTargetState): string {
+function appTargetDetail(p: Palette, t: AppTargetState): string {
   const bits: string[] = [];
   const routed = t.portRouted !== false;
   if (t.running === true) {
-    // No URL for an unrouted port: the proxy has no route, so printing
-    // `http://<name>-<port>.localhost` would promise a 404.
-    bits.push(
-      t.port !== null && routed
-        ? p.dim(`http://${name}-${t.port}.localhost`)
-        : p.dim('running'),
-    );
+    // No URL for an unrouted port: it would promise a 404.
+    bits.push(p.dim(t.urls.length > 0 ? t.urls.join(' · ') : 'running'));
     if (t.pid !== null) bits.push(p.dim(`pid ${t.pid}`));
   } else if (t.running === false) {
     bits.push(p.dim('stopped'));
@@ -640,7 +646,7 @@ function renderApps(p: Palette, m: StatusModel): string[] {
           p,
           liveMarker(p, t.running),
           t.target,
-          appTargetDetail(p, m.name, t),
+          appTargetDetail(p, t),
           pad,
           4,
         ),
@@ -664,7 +670,7 @@ function renderManaged(p: Palette, m: StatusModel): string[] {
   const pad = Math.max(...m.managed.map((t) => t.app.length));
   for (const t of m.managed) {
     const bits: string[] = [];
-    if (t.port !== null) bits.push(managedProxyUrl(m.name, t.app, m.hostPort));
+    if (t.port !== null) bits.push(...t.urls);
     if (t.running === true && t.pid !== null) bits.push(`pid ${t.pid}`);
     if (t.running === false) bits.push('stopped');
     out.push(
@@ -764,14 +770,7 @@ export function renderApp(m: StatusModel, app: string, p: Palette): string {
   const pad = Math.max(...targets.map((t) => t.target.length));
   for (const t of targets) {
     out.push(
-      row(
-        p,
-        liveMarker(p, t.running),
-        t.target,
-        appTargetDetail(p, m.name, t),
-        pad,
-        2,
-      ),
+      row(p, liveMarker(p, t.running), t.target, appTargetDetail(p, t), pad, 2),
     );
   }
   // Narrowing to one app must not drop the reason it cannot answer.

@@ -492,12 +492,18 @@ describe('monoceros-ctl: managed apps (ADR 0069)', () => {
       const script = [
         'set -euo pipefail',
         `WS=${JSON.stringify(ws)}; NAME=acme`,
-        ...['app_dir', 'launch_json', 'target_url'].map(fn),
+        ...[
+          'app_dir',
+          'launch_json',
+          'route_info',
+          'project_routed',
+          'target_urls',
+        ].map(fn),
         ctl.slice(ctl.indexOf('\nis_managed()') + 1).split('\n')[0],
         'mkdir -p "$WS/.monoceros/apps/notes-shop" "$WS/projects/web/.monoceros"',
         'touch "$WS/.monoceros/apps/notes-shop/launch.json" "$WS/projects/web/.monoceros/launch.json"',
-        'echo "$(launch_json notes-shop)"; echo "$(target_url notes-shop 47000)"',
-        'echo "$(launch_json web)"; echo "$(target_url web 3000)"',
+        'echo "$(launch_json notes-shop)"; echo "$(target_urls notes-shop 47000)"',
+        'echo "$(launch_json web)"',
         'mkdir -p "$WS/.monoceros/apps/web"; touch "$WS/.monoceros/apps/web/launch.json"',
         'echo "$(launch_json web)"',
       ].join('\n');
@@ -507,8 +513,78 @@ describe('monoceros-ctl: managed apps (ADR 0069)', () => {
         '$WS/.monoceros/apps/notes-shop/launch.json',
         'http://acme-notes-shop.localhost',
         '$WS/projects/web/.monoceros/launch.json',
-        'http://acme-3000.localhost',
         '$WS/projects/web/.monoceros/launch.json',
+      ]);
+    } finally {
+      rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
+  // An app that ran under its project address was announced as
+  // http://acme-3000.localhost, a host only `add-port` creates.
+  it('prints the addresses that exist, with and without add-port', () => {
+    const ws = mkdtempSync(path.join(tmpdir(), 'mono-ctl-'));
+    try {
+      const launch = (dir: string, ports: (number | null)[]) =>
+        [
+          `mkdir -p "$WS/projects/${dir}/.monoceros"`,
+          `echo '${JSON.stringify({
+            targets: ports.map((port, i) => ({
+              name: `t${i}`,
+              command: 'x',
+              ...(port ? { port } : {}),
+            })),
+          })}' >"$WS/projects/${dir}/.monoceros/launch.json"`,
+        ].join('\n');
+      const info = (routes: object) =>
+        `echo '${JSON.stringify(routes)}' >"$WS/.monoceros/routes.json"`;
+      const script = [
+        'set -euo pipefail',
+        `WS=${JSON.stringify(ws)}; NAME=acme`,
+        ...[
+          'app_dir',
+          'launch_json',
+          'route_info',
+          'project_routed',
+          'target_urls',
+        ].map(fn),
+        ctl.slice(ctl.indexOf('\nis_managed()') + 1).split('\n')[0],
+        'show() { echo "$1 $2: $(target_urls "$1" "$2")"; }',
+        'mkdir -p "$WS/.monoceros/apps/notes-shop"',
+        'touch "$WS/.monoceros/apps/notes-shop/launch.json"',
+        launch('web', [null, 3000, 5173]),
+        launch('apps/shop', [3000]),
+        launch('web/admin', [4200]),
+        launch('keycloak', [8080]),
+        'echo "no file"; show web 3000',
+        'echo "no add-port"',
+        info({ hostPort: 8080, ports: [], projects: ['web'], collisions: [] }),
+        'show web 3000; show web 5173; show notes-shop 47000',
+        'echo "add-port 3000"',
+        info({
+          hostPort: 80,
+          ports: [3000],
+          projects: ['web', 'apps/shop'],
+          collisions: ['keycloak'],
+        }),
+        'show web 3000; show web 5173; show apps/shop 3000',
+        'show web/admin 4200; show keycloak 8080',
+      ].join('\n');
+      const r = spawnSync('bash', ['-c', script], { encoding: 'utf8' });
+      expect(r.stderr).toBe('');
+      expect(r.stdout.split('\n').slice(0, -1)).toEqual([
+        'no file',
+        'web 3000: http://acme-web.localhost',
+        'no add-port',
+        'web 3000: http://acme-web.localhost:8080',
+        'web 5173: http://acme-web-5173.localhost:8080',
+        'notes-shop 47000: http://acme-notes-shop.localhost:8080',
+        'add-port 3000',
+        'web 3000: http://acme-web.localhost · http://acme-3000.localhost',
+        'web 5173: http://acme-web-5173.localhost',
+        'apps/shop 3000: http://acme-apps-shop.localhost · http://acme-3000.localhost',
+        'web/admin 4200: ',
+        'keycloak 8080: ',
       ]);
     } finally {
       rmSync(ws, { recursive: true, force: true });

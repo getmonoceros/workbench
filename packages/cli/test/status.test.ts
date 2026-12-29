@@ -206,7 +206,9 @@ describe('renderStatus', () => {
     expect(out).toContain('postgres');
     expect(out).toContain('▸ Apps');
     expect(out).toContain('web');
-    expect(out).toContain('http://acme-3000.localhost');
+    expect(out).toContain(
+      'http://acme-web.localhost · http://acme-3000.localhost    pid 412',
+    );
     expect(out).toContain('pid 412');
     expect(out).toContain('(default)');
     expect(out).toContain('▸ Ports');
@@ -264,10 +266,49 @@ describe('renderStatus', () => {
     expect(out).toContain('monoceros apply acme');
   });
 
-  it('marks a target whose port the yml does not expose, and prints no URL for it', async () => {
-    // The app declares 4200; the yml exposes only 3000, so the proxy has
-    // no route - status must not offer a `.localhost` URL for it.
-    const lc = path.join(home, 'container', 'acme', 'projects', 'web');
+  it('shows the project address for a port the yml does not declare', async () => {
+    await writeFile(
+      path.join(home, 'monoceros-config.env'),
+      'MONOCEROS_HOST_PORT=8080\n',
+    );
+    await writeFile(
+      path.join(
+        home,
+        'container',
+        'acme',
+        'projects',
+        'web',
+        '.monoceros',
+        'launch.json',
+      ),
+      JSON.stringify({
+        targets: [
+          { name: 'web', command: 'npm start', port: 5173 },
+          { name: 'admin', command: 'npm run admin', port: 4200 },
+        ],
+      }),
+    );
+    const m = await gatherStatus('acme', {
+      home,
+      docker: makeDocker({
+        ...RUNNING,
+        appJson:
+          '{"app":"web","target":"web","running":true,"pid":98,"port":5173,"default":false}\n' +
+          '{"app":"web","target":"admin","running":true,"pid":99,"port":4200,"default":false}\n',
+      }),
+    });
+    const out = renderStatus(m, plain);
+    expect(out).toContain('http://acme-web.localhost:8080    pid 98');
+    expect(out).toContain('http://acme-web-4200.localhost:8080    pid 99');
+    expect(out).not.toContain('not exposed');
+    expect(out).not.toContain('add-port');
+  });
+
+  it('marks a target without any route, and prints no URL for it', async () => {
+    // An app deeper than a project directory has no address of its own, and
+    // the yml declares only 3000.
+    const lc = path.join(home, 'container', 'acme', 'projects', 'web', 'admin');
+    await mkdir(path.join(lc, '.monoceros'), { recursive: true });
     await writeFile(
       path.join(lc, '.monoceros', 'launch.json'),
       JSON.stringify({
@@ -282,10 +323,10 @@ describe('renderStatus', () => {
       docker: makeDocker({
         ...RUNNING,
         appJson:
-          '{"app":"web","target":"admin","running":true,"pid":99,"port":4200,"default":false}\n',
+          '{"app":"web/admin","target":"admin","running":true,"pid":99,"port":4200,"default":false}\n',
       }),
     });
-    expect(m.apps[0]!.portRouted).toBe(false);
+    expect(m.apps.find((a) => a.app === 'web/admin')!.portRouted).toBe(false);
 
     const out = renderStatus(m, plain);
     expect(out).toContain('⚠ :4200 not exposed');
@@ -332,7 +373,6 @@ describe('renderStatus (hand-built model)', () => {
       appStateKnown: true,
       managed: [],
       featureStatus: [],
-      hostPort: 80,
       ports: [],
       builtIn: { languages: [], features: [] },
       enforceDefaultLimits: false,
@@ -379,7 +419,6 @@ describe('renderStatus (hand-built model)', () => {
       appStateKnown: true,
       managed: [],
       featureStatus: [],
-      hostPort: 80,
       // no `routing.ports` at all, which is what a workbench fronted by its own
       // reverse proxy looks like
       ports: [],

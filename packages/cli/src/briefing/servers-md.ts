@@ -29,6 +29,8 @@ export function generateServersMd(
   const name = input.containerName;
   const hostPort = input.hostPort ?? 80;
   const portSuffix = hostPort === 80 ? '' : `:${hostPort}`;
+  const host = (label: string) =>
+    `http://${name}-${label}.localhost${portSuffix}`;
   const examplePort =
     input.ports.length > 0 ? String(input.ports[0]) : '<port>';
   const secondPort = input.ports.length > 1 ? String(input.ports[1]) : '<port>';
@@ -83,24 +85,9 @@ export function generateServersMd(
     'When you build something that serves on a port (a web app, an API),',
     'it must keep running after this session ends. A plain `npm start` (or',
     'any foreground start) dies the moment the user exits you or closes the',
-    input.ports.length > 0
-      ? `terminal, and then \`${name}.localhost${portSuffix}\` returns 502 Bad Gateway.`
-      : 'terminal, and the app stops responding.',
+    'terminal, and then its address returns 502 Bad Gateway.',
   );
   lines.push('');
-  if (input.ports.length === 0) {
-    lines.push(
-      'This container exposes **no ports yet**, so a server has nothing to be',
-      'reached on. Before serving one, ask the user to add a port on the host',
-      'and re-apply - you cannot do this from inside:',
-    );
-    lines.push('');
-    lines.push('```');
-    lines.push(`monoceros add-port ${name} <port>`);
-    lines.push(`monoceros apply ${name}`);
-    lines.push('```');
-    lines.push('');
-  }
   lines.push(
     "Declare the server in the app's own launch config at",
     '`projects/<app>/.monoceros/launch.json`, then start it with',
@@ -126,8 +113,59 @@ export function generateServersMd(
     'Use whatever start command the project actually uses (`npm run dev`,',
     '`./mvnw spring-boot:run`, `python manage.py runserver`, `go run .`, …).',
     'Do not force a language-specific one. `<app>` is the path under',
-    '`projects/`; `port` must be a port exposed on the container.',
+    '`projects/`. `port` is any free port from 1024 up: check the other',
+    '`projects/*/.monoceros/launch.json` files and `ss -ltn`, and stay out of',
+    '47000-47099, which Monoceros uses itself.',
   );
+  lines.push('');
+  lines.push('## The address the user opens');
+  lines.push('');
+  lines.push(
+    'The launch config is all it takes. Monoceros watches it from the host and',
+    'routes the project within a few seconds, with no `add-port`, no `apply` and',
+    'no restart:',
+  );
+  lines.push('');
+  lines.push(
+    `- \`${host('<app>')}\` → the first target with a \`port\``,
+    `- \`${host('<app>-<port>')}\` → any other target of the app`,
+  );
+  lines.push('');
+  lines.push(
+    'With the `api` and `web` example above, the web frontend therefore answers',
+    'on the second form. A `/` in `<app>` becomes a `-`.',
+  );
+  lines.push('');
+  lines.push(
+    'When you are done, start the server, check it with `curl` on its port',
+    'inside the container, and give the user the address. `xdg-open <address>`',
+    'opens it in their browser. The names resolve on their machine only, so do',
+    'not `curl` them from in here.',
+  );
+  lines.push('');
+  lines.push(
+    'A static page is no exception. The user cannot open `/workspaces/…` or a',
+    '`file://` path, so serve it with a few lines in the language the project',
+    'already uses.',
+  );
+  lines.push('');
+  lines.push(
+    'Two cases have no address of their own: an app deeper than a project',
+    'directory (`projects/web/admin`, unless a repository was cloned there), and',
+    'a project named like a service of this container. Then the user exposes the',
+    'port on the host, which works at once and needs no apply:',
+  );
+  lines.push('');
+  lines.push('```');
+  lines.push(`monoceros add-port ${name} <port>`);
+  lines.push('```');
+  lines.push('');
+  lines.push(
+    `The server is then at \`${host('<port>')}\`. A port exposed that way`,
+    'is an extra address for a normal project, never a requirement.',
+  );
+  lines.push('');
+  lines.push('## The launch config and git');
   lines.push('');
   lines.push(
     'Git ignores `.monoceros/` in every repository of this container, so that',
@@ -156,6 +194,8 @@ export function generateServersMd(
     'Never take it in with `git add -f`: plain `git add` then keeps refusing the',
     'path on every later change.',
   );
+  lines.push('');
+  lines.push('## Start, stop, wait');
   lines.push('');
   lines.push(
     '`readyTimeout` is how many seconds the server may take to start',
@@ -207,10 +247,8 @@ export function generateServersMd(
   );
   lines.push('');
   lines.push(
-    'The server must listen on `0.0.0.0` (not `127.0.0.1`) on the exposed',
-    'port, or Traefik cannot reach it. You only have the ports already',
-    'declared on the container; if you need another, ask the human to add it',
-    `on the host (\`monoceros add-port ${name} <port>\`) and re-apply.`,
+    'The server must listen on `0.0.0.0` (not `127.0.0.1`), or Traefik cannot',
+    'reach it.',
   );
   lines.push('');
 

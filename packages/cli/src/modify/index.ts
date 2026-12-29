@@ -99,6 +99,7 @@ import {
   syncDynamicConfig,
   writeDynamicConfig,
 } from '../proxy/dynamic.js';
+import { writeRouteInfo } from '../proxy/project-routes.js';
 import { preflightHostPort } from '../proxy/port-check.js';
 import {
   BUILTIN_LANGUAGES,
@@ -1561,6 +1562,7 @@ async function syncPortsToProxy(
   }
 
   try {
+    await writeRouteInfo(input.name, home, { hostPort, ports: allPorts });
     if (hasRoutes) {
       await writeDynamicConfig(input.name, allPorts, {
         monocerosHome: home,

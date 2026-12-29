@@ -33,7 +33,7 @@ import { httpServices, serviceProxyAlias } from '../config/http-services.js';
 import { composeProjectName } from '../devcontainer/compose.js';
 import { MARKER_BEGIN, MARKER_END } from '../briefing/markers.js';
 import { checkMcpServers, type McpProbe } from './mcp.js';
-import { routeTable } from '../proxy/project-routes.js';
+import { routeTable, targetUrls } from '../proxy/project-routes.js';
 import type { ResolvedService } from '../create/types.js';
 import type { Palette } from '../util/format.js';
 
@@ -785,8 +785,8 @@ function envMap(raw: unknown): Record<string, string> {
 }
 
 /**
- * The launch-config entries themselves: a port the container does not
- * expose is unreachable through the proxy, and a server pinned to
+ * The launch-config entries themselves: a port without a route, neither the
+ * project's own nor a declared one, is unreachable through the proxy, and a server pinned to
  * `127.0.0.1` is unreachable even on an exposed port.
  */
 async function checkLaunchConfigs(
@@ -803,6 +803,9 @@ async function checkLaunchConfigs(
   const readyTimeoutIgnored =
     runtimeVersion !== undefined &&
     !runtimeSupportsReadyTimeout(runtimeVersion);
+  const { projects } = await routeTable(name, home, {
+    ports: [...declaredPorts],
+  });
   const out: Finding[] = [];
   for (const app of apps) {
     const rel = `projects/${app}/.monoceros/launch.json`;
@@ -822,7 +825,11 @@ async function checkLaunchConfigs(
     for (const target of config.configurations) {
       if (
         typeof target.port === 'number' &&
-        !declaredPorts.includes(target.port)
+        targetUrls(name, app, target.port, {
+          projects,
+          ports: declaredPorts,
+          hostPort: 80,
+        }).length === 0
       ) {
         out.push({
           rule: 'launch-config',
