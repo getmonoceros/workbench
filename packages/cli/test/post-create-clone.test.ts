@@ -53,6 +53,14 @@ describe('buildPostCreateScript — repo clone is non-fatal', () => {
   });
 });
 
+// An agent's `git init` left a project on master, which does not match the
+// main that GitHub and GitLab create on their side.
+it('starts new repositories on main', () => {
+  expect(buildPostCreateScript(base)).toContain(
+    '\ngit config --global init.defaultBranch main\n',
+  );
+});
+
 /**
  * The container-global gitignore, git's `core.excludesFile` for every repo in
  * the container. It is what keeps a tool's build output out of the builder's
