@@ -9,7 +9,7 @@
 #   - common dev tools (git, curl, jq, ssh, …)
 #
 # We add:
-#   - corepack and Yarn 1, which the Node 26 base no longer carries
+#   - Yarn through corepack, which the Node 26 base no longer carries
 #   - iptables tooling + entrypoint that can install an egress
 #     allowlist (opt-in via MONOCEROS_EGRESS=enforce; default off —
 #     see ADR 0002 for context on why it's not enabled by default)
@@ -57,17 +57,30 @@ RUN set -eu; \
     rm "$f"; \
     node --version
 
-# Node 26 no longer bundles corepack, and its base image dropped Yarn. A project
-# with `packageManager` in its package.json relies on the first, plenty of
-# projects on the second, so both stay where the Node 22 image had them.
-# npm's corepack package also links pnpm and yarn; `corepack disable` removes
-# those again, so switching corepack on stays the project's decision, as before.
+# Node 26 no longer bundles corepack, and its base image dropped Yarn. `yarn`
+# goes through corepack, so a project gets the version its `packageManager` field
+# names, and one without the field gets the Yarn 1 baked in here. pnpm stays out
+# of it: it reads the field on its own. Fetched versions land in the node user's
+# home, so the default one is installed as that user.
+# corepack asks before a download when it sees a terminal. Off here, and in
+# /etc/environment for SSH sessions, which do not get the image's ENV.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN npm install -g --prefix /usr/local --no-audit --no-fund corepack \
  && corepack disable --install-directory /usr/local/bin \
- && npm install -g --prefix /usr/local --no-audit --no-fund yarn@1 \
+ && corepack enable --install-directory /usr/local/bin yarn \
  && npm cache clean --force \
- && corepack --version \
- && yarn --version
+ && echo 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0' >> /etc/environment \
+ && corepack --version
+USER node
+RUN set -eu; \
+    export HOME=/home/node; \
+    mkdir /tmp/yarn-check; cd /tmp/yarn-check; \
+    corepack install -g yarn@1.22.22; \
+    test "$(yarn --version)" = 1.22.22; \
+    echo '{"packageManager":"yarn@4.5.0"}' > package.json; \
+    test "$(COREPACK_HOME=/tmp/yarn-check/cache yarn --version)" = 4.5.0; \
+    rm -rf /tmp/yarn-check
+USER root
 
 # shellcheck is not ours to use: it is what OpenCode's bash language
 # server shells out to for diagnostics. Without it the server starts,

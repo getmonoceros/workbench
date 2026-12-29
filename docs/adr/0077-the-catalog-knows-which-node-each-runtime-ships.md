@@ -59,10 +59,17 @@ the image. `init` wrote the pin, so the builder may not know about it, but the
 yml is the source of truth, and changing a major version under a project is not
 the CLI's call. `upgrade` names the command that does it instead.
 
-**The image keeps corepack and Yarn 1.** The Node 26 base has neither. A project
-with `packageManager` in its `package.json` relies on corepack, so the Dockerfile
-installs both from npm. As before, corepack is there but not switched on: that
-is the project's `corepack enable`.
+**`yarn` in the image goes through corepack.** The Node 26 base has neither, so
+the Dockerfile installs corepack from npm and switches it on for `yarn` only. A
+project gets the version its `packageManager` field names, and one without the
+field gets the Yarn 1.22.22 baked into the image. This is the counterpart of
+`mvnw` and `gradlew`: the project decides, the yml does not repeat it. The
+upstream Node feature keeps a `yarn` it finds, so `node:22` in the yml gets the
+same behaviour. pnpm is left alone, because it follows the field on its own.
+
+Up to runtime 1.13.0, corepack was there but switched off. `yarn install` in a
+project on Yarn 4 failed until somebody ran `corepack enable` with sudo, and
+again after every `apply`.
 
 ## Consequences
 
@@ -84,6 +91,9 @@ is the project's `corepack enable`.
   project's own code.
 - **Go to 24 instead of 26**: 24 is already in maintenance and ends a year
   earlier. Nothing in the image or the features spoke against 26.
+- **A yml option for Yarn, like Java's `installMaven`**: Yarn is there already,
+  what differs is the version, and that belongs to the project. One value per
+  workbench could not serve two projects.
 - **Move to Debian trixie in the same step**: a second change with its own
   effects (Python 3.13 instead of the 3.11 graphify installs with). Bookworm
   gets the same Node.
