@@ -21,7 +21,7 @@ options:
     description: 'Self-managed/Dedicated GitLab host (e.g. `gitlab.example.com`); empty targets gitlab.com. Exported as GITLAB_HOST, so every `glab` command uses it without `--hostname`.'
     surface: yml
 feature:
-  version: 1.0.2
+  version: 1.0.3
   refreshes: { gitlab-cli: [glab] }
   persistentHomePaths: [.config/glab-cli]
   vscodeExtensions: [GitLab.gitlab-workflow]

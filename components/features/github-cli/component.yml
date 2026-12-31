@@ -11,7 +11,7 @@ options:
     description: 'GitHub PAT (scopes: repo, read:org, gist, read:user); empty for `gh auth login` on first run.'
     surface: env
 feature:
-  version: 1.0.1
+  version: 1.0.2
   refreshes: { github-cli: [gh] }
   persistentHomePaths: [.config/gh]
   vscodeExtensions: [github.vscode-pull-request-github]
