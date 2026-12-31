@@ -22,6 +22,7 @@ options:
     surface: yml
 feature:
   version: 1.0.2
+  refreshes: { gitlab-cli: [glab] }
   persistentHomePaths: [.config/glab-cli]
   vscodeExtensions: [GitLab.gitlab-workflow]
   # glab reads GITLAB_TOKEN / GITLAB_HOST from the environment. Handing

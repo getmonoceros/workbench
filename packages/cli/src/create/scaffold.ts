@@ -15,6 +15,7 @@ import { writeClaudePermissionMode } from './claude-settings.js';
 import { writeCopilotSettings } from './copilot-settings.js';
 import { notesDirInContainer } from './feature-notes.js';
 import { refreshLogInContainer } from './refresh-log.js';
+import { keptToolsShell, refreshedCommandsCase } from './kept-tools.js';
 import { writeMcpRegistrations } from './mcp-registration.js';
 import { isWsl, windowsSshPort } from '../devcontainer/ssh-attach.js';
 import {
@@ -2010,15 +2011,30 @@ export function buildPostCreateScript(opts: CreateOptions): string {
     `REFRESH_LOG="${refreshLogInContainer(opts.name)}"`,
     'mkdir -p "$(dirname "$REFRESH_LOG")"',
     'rm -f "$REFRESH_LOG"',
+    '',
+    '# The version a hook installed is gone with the container, so a copy of it',
+    '# is kept in the workspace (ADR 0080) and put back before the hook runs. A',
+    '# failed update then leaves the last version, not the one from the image.',
+    ...keptToolsShell(`/workspaces/${opts.name}`),
+    '',
     'if [ -d /usr/local/share/monoceros/refresh.d ]; then',
     '  for hook in /usr/local/share/monoceros/refresh.d/*.sh; do',
     '    [ -f "$hook" ] || continue',
     '    echo "→ refresh hook: $(basename "$hook")"',
+    '    name="$(basename "$hook" .sh)"',
+    '    # The commands this hook keeps current, none for a feature we do not know',
+    ...refreshedCommandsCase(opts.features),
+    '    # A local build (dev) stays what it is',
+    '    case "$(cat "/usr/local/share/monoceros/$name/source" 2>/dev/null || true)" in',
+    '      local*) set -- ;;',
+    '    esac',
+    '    [ $# -eq 0 ] || restore_tool "$@" || true',
     '    if ! MONOCEROS_REFRESH_LOG="$REFRESH_LOG" bash "$hook"; then',
     '      echo "  ! refresh hook failed: $(basename "$hook")" >&2',
     "      printf '%s: could not check for updates\\n' \\",
     '        "$(basename "$hook" .sh)" >>"$REFRESH_LOG" 2>/dev/null || true',
     '    fi',
+    '    [ $# -eq 0 ] || keep_tool "$@" || true',
     '  done',
     'fi',
     '',

@@ -24,6 +24,7 @@ import {
   backupServiceDataVolumes,
   allServiceDataVolumes,
 } from './service-data-volumes.js';
+import { KEPT_TOOLS_DIRNAME } from '../create/kept-tools.js';
 import { stopBridgeDaemon } from '../devcontainer/bridge-daemon.js';
 import { removeSshAttach } from '../devcontainer/ssh-attach.js';
 import { maybeStopProxy } from '../proxy/index.js';
@@ -198,6 +199,12 @@ export async function runRemove(
     }
     if (hasContainer) {
       const dst = path.join(backupPath, 'container');
+      // Copies of installed tools (ADR 0080): hundreds of MB, and the next
+      // apply gets them from the registry.
+      await fs.rm(path.join(containerPath, KEPT_TOOLS_DIRNAME), {
+        recursive: true,
+        force: true,
+      });
       try {
         await fs.cp(containerPath, dst, { recursive: true });
       } catch (err) {

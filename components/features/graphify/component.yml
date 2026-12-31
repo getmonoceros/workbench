@@ -22,6 +22,7 @@ options:
     surface: yml
 feature:
   version: 1.0.3
+  refreshes: { graphify: [graphify] }
   # `strict` reaches the hook through the workspace environment, not through
   # install.sh: the hook itself is written at apply (create/claude-settings.ts),
   # and the env var is what upstream's `hook-guard` reads at runtime. So a

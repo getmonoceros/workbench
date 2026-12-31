@@ -244,6 +244,31 @@ describe('claude-code refresh hook', () => {
     );
   });
 
+  it('says why, in the words of npm', async () => {
+    const hook = await installFeature();
+    // what npm printed when a dependency had been published seconds before
+    await stub(
+      'npm',
+      [
+        'if [ "$1" = "view" ]; then echo "npm warn old config" >&2; echo 2.1.247; exit 0; fi',
+        "cat >&2 <<'EOF'",
+        'npm error code E404',
+        'npm error 404 Not Found - GET https://registry.npmjs.org/dep/-/dep-0.14.2.tgz - Not found',
+        'npm error 404',
+        'npm error A complete log of this run can be found in: /x.log',
+        'EOF',
+        'exit 1',
+      ].join('\n'),
+    );
+    await stub('claude', 'echo "2.1.240 (Claude Code)"');
+    const log = path.join(dir, 'refresh.log');
+
+    expect((await run(hook, { MONOCEROS_REFRESH_LOG: log })).code).toBe(0);
+    expect(await readFile(log, 'utf8')).toBe(
+      'claude: update to 2.1.247 failed, keeping 2.1.240. npm says: 404 Not Found - GET https://registry.npmjs.org/dep/-/dep-0.14.2.tgz - Not found\n',
+    );
+  });
+
   it('survives a --version format it cannot parse', async () => {
     const hook = await installFeature();
     await stubNpm('2.1.247');

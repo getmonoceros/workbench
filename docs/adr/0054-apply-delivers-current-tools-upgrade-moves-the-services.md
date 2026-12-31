@@ -4,6 +4,9 @@
 - Date: 2026-08-26
 - Supersedes: ADR 0018, decisions 1 and 3 (the cached `apply`, and its
   refusal to special-case the first apply)
+- Amended by: [ADR 0080](0080-apply-keeps-the-last-version-of-a-tool.md)
+  (decision 3: a failed update leaves the last version, not the one from the
+  image)
 
 ## Context
 

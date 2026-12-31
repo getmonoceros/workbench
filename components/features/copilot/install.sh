@@ -76,8 +76,9 @@ version_of() {
 }
 
 installed="$(version_of)"
-if ! copilot update >/dev/null 2>&1; then
-  note "copilot: could not check for updates, keeping ${installed:-the installed version}"
+if ! out="$(copilot update 2>&1)"; then
+  reason="$(printf '%s\n' "${out}" | grep . | tail -n1)"
+  note "copilot: could not check for updates, keeping ${installed:-the installed version}${reason:+. It says: ${reason}}"
   exit 0
 fi
 after="$(version_of)"

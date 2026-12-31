@@ -107,6 +107,13 @@ note() {
   printf '%s\n' "$1" >>"${MONOCEROS_REFRESH_LOG}" 2>/dev/null || true
 }
 
+# The line of npm's output that says why.
+why() {
+  printf '%s\n' "$1" | grep -E '^npm (error|ERR!) ' |
+    grep -vE '^npm [^ ]+ (code|errno|syscall|path|dest|A complete log)( |$)' |
+    sed -n '1s/^npm [^ ]* //p'
+}
+
 refresh() {
   installed="$(node -p "require('${PKG_DIR}/package.json').version" 2>/dev/null)"
   case "$(cat /usr/local/share/monoceros/workbook/source 2>/dev/null)" in
@@ -116,21 +123,24 @@ refresh() {
       ;;
   esac
 
-  latest="$(npm view "${PKG}" version 2>/dev/null)"
+  out="$(npm view "${PKG}" version 2>&1)"
+  latest="$(printf '%s\n' "${out}" | grep -v '^npm ')"
   if [ -z "${latest}" ]; then
-    note "workbook: could not reach the npm registry, keeping ${installed:-the version from the image}"
+    reason="$(why "${out}")"
+    note "workbook: could not reach the npm registry, keeping ${installed:-the version from the image}${reason:+. npm says: ${reason}}"
     return 0
   fi
   if [ "${latest}" = "${installed}" ]; then
     note "workbook ${installed} (already current)"
     return 0
   fi
-  if sudo env "PATH=${PATH}" npm install -g --prefix /usr/local --no-audit --no-fund "${PKG}@${latest}" >/dev/null 2>&1; then
+  if out="$(sudo env "PATH=${PATH}" npm install -g --prefix /usr/local --no-audit --no-fund "${PKG}@${latest}" 2>&1)"; then
     sudo chown -R root:root "${PKG_DIR}" 2>/dev/null
     sudo chmod -R go-w "${PKG_DIR}" 2>/dev/null
     note "workbook ${latest} (updated from ${installed:-unknown})"
   else
-    note "workbook: update to ${latest} failed, keeping ${installed:-the version from the image}"
+    reason="$(why "${out}")"
+    note "workbook: update to ${latest} failed, keeping ${installed:-the version from the image}${reason:+. npm says: ${reason}}"
   fi
 }
 refresh

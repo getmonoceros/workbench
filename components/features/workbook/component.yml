@@ -5,6 +5,7 @@ displayName: Workbook
 description: 'Product discovery as plain files in your own Git: every `.workbook/` in a project gets its own Workbook app in the browser, with status, board, comments and sync.'
 feature:
   version: 1.0.0
+  refreshes: { workbook: [monoceros-workbook] }
   # Installs a global npm package and checks it against `node --version`, so
   # it has to run after the node feature: otherwise it sees the Node the
   # runtime image ships, which a pinned `node:<major>` then replaces.

@@ -276,9 +276,9 @@ case "${ARCH}" in
 esac
 
 TMP="$(mktemp)"
-if ! curl -fsSL --max-time 120 -o "${TMP}" \
-  "https://acli.atlassian.com/linux/latest/acli_linux_${ARCH}/acli" 2>/dev/null; then
-  note "acli: download failed, keeping ${installed:-the version from the image}"
+if ! out="$(curl -fsSL --max-time 120 -o "${TMP}" \
+  "https://acli.atlassian.com/linux/latest/acli_linux_${ARCH}/acli" 2>&1)"; then
+  note "acli: download failed, keeping ${installed:-the version from the image}${out:+. curl says: ${out#curl: }}"
   rm -f "${TMP}"
   exit 0
 fi
@@ -447,9 +447,9 @@ if [ -f "${STAMP}" ]; then
 fi
 
 TMP="$(mktemp)"
-if ! curl -fsSL --max-time 60 -o "${TMP}" \
-  https://teamwork-graph.atlassian.com/cli/install 2>/dev/null; then
-  note "twg: could not fetch the installer, keeping ${installed:-the version from the image}"
+if ! out="$(curl -fsSL --max-time 60 -o "${TMP}" \
+  https://teamwork-graph.atlassian.com/cli/install 2>&1)"; then
+  note "twg: could not fetch the installer, keeping ${installed:-the version from the image}${out:+. curl says: ${out#curl: }}"
   rm -f "${TMP}"
   exit 0
 fi
@@ -458,11 +458,11 @@ fi
 # root and node find it on PATH, and stay fully unattended. `--yes` is only
 # honoured together with --skip-login AND --skip-skills; the skills are
 # (re-)installed by the post-create hook as the node user.
-if sudo bash "${TMP}" \
+if out="$(sudo bash "${TMP}" \
   --install-dir /usr/local/bin \
   --skip-login \
   --skip-skills \
-  --yes >/dev/null 2>&1; then
+  --yes 2>&1)"; then
   # The installer's mktemp + chmod leaves the binaries at 0700, which the node
   # user cannot execute. Same fix as at build time.
   for f in /usr/local/bin/twg-bin /usr/local/bin/twg; do
@@ -476,7 +476,8 @@ if sudo bash "${TMP}" \
     note "twg ${after:-unknown} (updated from ${installed:-unknown})"
   fi
 else
-  note "twg: installer failed, keeping ${installed:-the version from the image}"
+  reason="$(printf '%s\n' "${out}" | grep . | tail -n1)"
+  note "twg: installer failed, keeping ${installed:-the version from the image}${reason:+. It says: ${reason}}"
 fi
 rm -f "${TMP}"
 HOOK

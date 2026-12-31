@@ -52,6 +52,7 @@ options:
     surface: silent
 feature:
   version: 1.3.0
+  refreshes: { opencode: [opencode] }
   # A coding agent: `init` offers it when the workbench it writes has none.
   codingAgent: true
   # Installs a global npm package, so it has to run after the node

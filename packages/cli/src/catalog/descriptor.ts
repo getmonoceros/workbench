@@ -527,6 +527,18 @@ export const FeatureBlockSchema = z.object({
     })
     .optional(),
   /**
+   * The refresh hooks the feature's install.sh writes, each with the commands
+   * it keeps current (`claude-code: [claude]`). `apply` keeps a copy of what a
+   * hook installed and puts it back when the next update fails (ADR 0080). The
+   * first command names the tool. Catalog/CLI-side only, like `requires`.
+   */
+  refreshes: z
+    .record(
+      z.string().regex(/^[a-z0-9-]+$/),
+      z.array(z.string().regex(/^[a-z0-9-]+$/)).min(1),
+    )
+    .optional(),
+  /**
    * The feature is a coding agent (Claude Code, OpenCode, Copilot). `init`
    * offers every marked feature when the yml it wrote has none, so a template
    * can leave the agent to the builder. Catalog/CLI-side only, like

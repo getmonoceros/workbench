@@ -114,11 +114,13 @@ case "${ARCH}" in
     ;;
 esac
 
-TAG="$(curl -fsSL --max-time 20 \
+out="$(curl -fsSL --max-time 20 \
   'https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases/permalink/latest' \
-  2>/dev/null | jq -r '.tag_name' 2>/dev/null)"
+  2>&1)"
+TAG="$(printf '%s' "${out}" | jq -r '.tag_name' 2>/dev/null)"
 if [ -z "${TAG}" ] || [ "${TAG}" = "null" ]; then
-  note "glab: could not reach the GitLab release API, keeping ${installed:-the version from the image}"
+  case "${out}" in curl:*) ;; *) out="" ;; esac
+  note "glab: could not reach the GitLab release API, keeping ${installed:-the version from the image}${out:+. curl says: ${out#curl: }}"
   exit 0
 fi
 
@@ -130,8 +132,8 @@ fi
 
 TMP="$(mktemp -d)"
 URL="https://gitlab.com/gitlab-org/cli/-/releases/${TAG}/downloads/glab_${VER}_linux_${ARCH}.tar.gz"
-if ! curl -fsSL --max-time 120 -o "${TMP}/glab.tar.gz" "${URL}" 2>/dev/null; then
-  note "glab: download of ${VER} failed, keeping ${installed:-the version from the image}"
+if ! out="$(curl -fsSL --max-time 120 -o "${TMP}/glab.tar.gz" "${URL}" 2>&1)"; then
+  note "glab: download of ${VER} failed, keeping ${installed:-the version from the image}${out:+. curl says: ${out#curl: }}"
   rm -rf "${TMP}"
   exit 0
 fi

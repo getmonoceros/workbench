@@ -85,17 +85,19 @@ if [ ! -f "${GH_LIST}" ]; then
   exit 0
 fi
 
-if ! sudo apt-get update \
+if ! out="$(sudo apt-get update \
   -o Dir::Etc::sourcelist="${GH_LIST}" \
   -o Dir::Etc::sourceparts=/dev/null \
-  -o APT::Get::List-Cleanup=0 >/dev/null 2>&1; then
-  note "gh: could not reach the apt repo, keeping ${installed:-the version from the image}"
+  -o APT::Get::List-Cleanup=0 2>&1)"; then
+  reason="$(printf '%s\n' "${out}" | sed -n 's/^E: //p' | head -n1)"
+  note "gh: could not reach the apt repo, keeping ${installed:-the version from the image}${reason:+. apt says: ${reason}}"
   exit 0
 fi
 
-if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade gh \
-  >/dev/null 2>&1; then
-  note "gh: update failed, keeping ${installed:-the version from the image}"
+if ! out="$(sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  --only-upgrade gh 2>&1)"; then
+  reason="$(printf '%s\n' "${out}" | sed -n 's/^E: //p' | head -n1)"
+  note "gh: update failed, keeping ${installed:-the version from the image}${reason:+. apt says: ${reason}}"
   exit 0
 fi
 

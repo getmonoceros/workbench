@@ -300,6 +300,26 @@ describe('runRemove', () => {
     ]);
   });
 
+  it('leaves the kept tools out of the backup (ADR 0080)', async () => {
+    await seedContainer('sandbox');
+    const kept = path.join('.monoceros', 'kept-tools');
+    const dir = path.join(home, 'container', 'sandbox', kept);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'claude_2.1.358_x.tar.gz'), 'big');
+
+    const result = await runRemove({
+      name: 'sandbox',
+      monocerosHome: home,
+      dockerExec: captureDockerExec([]),
+      proxyDocker: captureDockerExec([]),
+      logger: silentLogger,
+    });
+    const children = await readdir(
+      path.join(result.backupPath!, 'container', '.monoceros'),
+    );
+    expect(children).toEqual([]);
+  });
+
   it('skips the backup step under --no-backup', async () => {
     await seedContainer('sandbox');
     const dockerCalls: string[][] = [];

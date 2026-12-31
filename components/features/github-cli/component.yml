@@ -12,6 +12,7 @@ options:
     surface: env
 feature:
   version: 1.0.1
+  refreshes: { github-cli: [gh] }
   persistentHomePaths: [.config/gh]
   vscodeExtensions: [github.vscode-pull-request-github]
   # gh reads GH_TOKEN from the environment. Handing it to the workspace

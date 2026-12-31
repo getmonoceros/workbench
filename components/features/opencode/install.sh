@@ -85,6 +85,13 @@ note() {
   printf '%s\n' "$1" >>"${MONOCEROS_REFRESH_LOG}" 2>/dev/null || true
 }
 
+# The line of npm's output that says why.
+why() {
+  printf '%s\n' "$1" | grep -E '^npm (error|ERR!) ' |
+    grep -vE '^npm [^ ]+ (code|errno|syscall|path|dest|A complete log)( |$)' |
+    sed -n '1s/^npm [^ ]* //p'
+}
+
 version_of() {
   opencode --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1
 }
@@ -93,10 +100,12 @@ installed="$(version_of)"
 # For a major, npm lists every matching version in ascending order, one
 # `<package>@1.19.5 '1.19.5'` line each; for `latest` it prints the bare
 # version. The last version number on the last line is the newest either way.
-latest="$(npm view "${PKG}@${SPEC}" version 2>/dev/null | tail -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -n1)"
+out="$(npm view "${PKG}@${SPEC}" version 2>&1)"
+latest="$(printf '%s\n' "${out}" | grep -v '^npm ' | tail -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -n1)"
 
 if [ -z "${latest}" ]; then
-  note "opencode: could not reach the npm registry, keeping ${installed:-the version from the image}"
+  reason="$(why "${out}")"
+  note "opencode: could not reach the npm registry, keeping ${installed:-the version from the image}${reason:+. npm says: ${reason}}"
   exit 0
 fi
 
@@ -105,10 +114,11 @@ if [ "${installed}" = "${latest}" ]; then
   exit 0
 fi
 
-if npm install -g --no-audit --no-fund --allow-scripts="${PKG}" "${PKG}@${latest}" >/dev/null 2>&1; then
+if out="$(npm install -g --no-audit --no-fund --allow-scripts="${PKG}" "${PKG}@${latest}" 2>&1)"; then
   note "opencode ${latest} (updated from ${installed:-unknown})"
 else
-  note "opencode: update to ${latest} failed, keeping ${installed:-the version from the image}"
+  reason="$(why "${out}")"
+  note "opencode: update to ${latest} failed, keeping ${installed:-the version from the image}${reason:+. npm says: ${reason}}"
 fi
 HOOK
   # VERSION passed the case above, so it is `latest` or digits: safe for sed.

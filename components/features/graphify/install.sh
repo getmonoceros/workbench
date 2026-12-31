@@ -141,8 +141,9 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 0
 fi
 
-if ! uv tool upgrade graphifyy >/dev/null 2>&1; then
-  note "graphify: could not check PyPI, keeping ${installed:-the version from the image}"
+if ! out="$(uv tool upgrade graphifyy 2>&1)"; then
+  reason="$(printf '%s\n' "${out}" | sed -n 's/^ *cause: //p' | head -n1)"
+  note "graphify: could not check PyPI, keeping ${installed:-the version from the image}${reason:+. uv says: ${reason}}"
   exit 0
 fi
 

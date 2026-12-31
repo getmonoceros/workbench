@@ -23,6 +23,7 @@ options:
     surface: yml
 feature:
   version: 1.2.2
+  refreshes: { claude-code: [claude] }
   # A coding agent: `init` offers it when the workbench it writes has none.
   codingAgent: true
   # Installs a global npm package, so it has to run after the node

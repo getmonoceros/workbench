@@ -70,6 +70,13 @@ note() {
   printf '%s\n' "$1" >>"${MONOCEROS_REFRESH_LOG}" 2>/dev/null || true
 }
 
+# The line of npm's output that says why.
+why() {
+  printf '%s\n' "$1" | grep -E '^npm (error|ERR!) ' |
+    grep -vE '^npm [^ ]+ (code|errno|syscall|path|dest|A complete log)( |$)' |
+    sed -n '1s/^npm [^ ]* //p'
+}
+
 # Ask the binary, not `npm ls -g`: npm has to read the whole global tree and is
 # an order of magnitude slower for the same answer.
 version_of() {
@@ -77,10 +84,12 @@ version_of() {
 }
 
 installed="$(version_of)"
-latest="$(npm view "${PKG}" version 2>/dev/null | tr -d '[:space:]')"
+out="$(npm view "${PKG}" version 2>&1)"
+latest="$(printf '%s\n' "${out}" | grep -v '^npm ' | tr -d '[:space:]')"
 
 if [ -z "${latest}" ]; then
-  note "claude: could not reach the npm registry, keeping ${installed:-the version from the image}"
+  reason="$(why "${out}")"
+  note "claude: could not reach the npm registry, keeping ${installed:-the version from the image}${reason:+. npm says: ${reason}}"
   exit 0
 fi
 
@@ -89,10 +98,11 @@ if [ "${installed}" = "${latest}" ]; then
   exit 0
 fi
 
-if npm install -g --no-audit --no-fund "${PKG}@${latest}" >/dev/null 2>&1; then
+if out="$(npm install -g --no-audit --no-fund "${PKG}@${latest}" 2>&1)"; then
   note "claude ${latest} (updated from ${installed:-unknown})"
 else
-  note "claude: update to ${latest} failed, keeping ${installed:-the version from the image}"
+  reason="$(why "${out}")"
+  note "claude: update to ${latest} failed, keeping ${installed:-the version from the image}${reason:+. npm says: ${reason}}"
 fi
 HOOK
   chmod 0755 "${REFRESH_DIR}/claude-code.sh"

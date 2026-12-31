@@ -12,6 +12,7 @@ options:
     surface: silent
 feature:
   version: 1.0.0
+  refreshes: { browser: [playwright-mcp] }
   # Installs a global npm package, so it has to run after the node
   # feature: otherwise npm resolves the version against the Node the
   # runtime image ships, which a pinned `node:<major>` then replaces.
