@@ -153,7 +153,9 @@ ignored.
 in a conversation that planned nothing, reviews the change against what the
 conversation set out to do. The session writes down the goal, the decisions
 and the base ref; the reviewer never sees the conversation. Findings go back to
-the session, which fixes them when the user says so.
+the session, which fixes them when the user says so. The skill's description
+keeps it to code: a request to look at a document or a requirement again stays
+with the session.
 
 **The roles are positioned for handed-over work.** The developer's description
 says it is only for a plan, never for an ordinary change, and the briefing line

@@ -720,6 +720,19 @@ describe('writeAgentRoles', () => {
         'offer to fix the findings here',
       );
     });
+
+    // Regression from a real run: "have another look", said about journeys the
+    // user had just commented on, read as "a review of work that is done". The
+    // reviewer started and the comments stayed unread.
+    it('keeps the review to code, not documents or requirements', async () => {
+      await write(all);
+      const review = await skill('agent-roles-review');
+      expect(review).toContain('asks for a review of code that is done');
+      expect(review).toContain(
+        'Never on your own for anything that is not code',
+      );
+      expect(review).not.toContain('a review of work that is done');
+    });
   });
 
   describe('models and effort', () => {

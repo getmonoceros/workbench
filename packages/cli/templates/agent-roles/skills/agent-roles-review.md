@@ -1,6 +1,6 @@
 ---
 name: agent-roles-review
-description: 'Have a read-only reviewer check a finished change: against the plan it was built from, or, without a plan, against what this conversation set out to do. Returns PASS or CHANGES_REQUIRED with the evidence under it. Use when the user asks for a review of work that is done.'
+description: 'Have a read-only reviewer check a finished code change: against the plan it was built from, or, without a plan, against what this conversation set out to do. Returns PASS or CHANGES_REQUIRED with the evidence under it. Use when the user asks for a review of code that is done. Never on your own for anything that is not code: a document, a brief, a journey, a requirement. A request to look at one of those again is work for this session.'
 argument-hint: '[<app>/<slug> | slug]'
 ---
 
