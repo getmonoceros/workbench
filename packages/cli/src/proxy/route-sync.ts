@@ -31,8 +31,14 @@ import { dynamicConfigPath, syncDynamicConfig } from './dynamic.js';
 import {
   attachWorkbenchToProxy,
   ensureProxy,
+  isProxyRunning,
   type DockerExec as ProxyDockerExec,
 } from './index.js';
+import {
+  HostPortHeldError,
+  preflightHostPort,
+  type PortProbe,
+} from './port-check.js';
 import { routeTable, writeRouteInfo } from './project-routes.js';
 import { managedRoutes } from '../config/managed-apps.js';
 
@@ -56,7 +62,9 @@ const APPS_SIGNATURE = path.join(MANAGED_APPS_DIR, '.signature');
  *      facts in `.monoceros/routes.json`.
  *   3. When it changed and holds a managed process or a project, the proxy is
  *      ensured and the workspace joins its network, so a workbench without a
- *      declared port does not answer 502.
+ *      declared port does not answer 502. A proxy that is gone or stopped is
+ *      brought back for any running workbench with a route, changed or not:
+ *      without it every address is dead and nothing else would notice.
  */
 
 export interface RouteSyncOptions {
@@ -76,6 +84,24 @@ export interface RouteSyncOptions {
   captureExec?: ContainerExec;
   lookupDocker?: DockerLookupExec;
   proxyDocker?: ProxyDockerExec;
+  /** Host-port probe before the proxy is started; tests inject one. */
+  portProbe?: PortProbe;
+  /** Told when the sync had to create the proxy; silent by default. */
+  onProxyStarted?: (message: string) => void;
+}
+
+/** Why the proxy is down, as `status` and `check` print it. */
+export interface ProxyProblem {
+  what: string;
+  fix: string;
+}
+
+/** The proxy is not running and could not be started. */
+export class ProxyUnavailableError extends Error {
+  constructor(readonly problem: ProxyProblem) {
+    super(`${problem.what} ${problem.fix}`);
+    this.name = 'ProxyUnavailableError';
+  }
 }
 
 export interface RouteSyncResult {
@@ -112,6 +138,41 @@ async function readOrNull(file: string): Promise<string | null> {
     return await fs.readFile(file, 'utf8');
   } catch {
     return null;
+  }
+}
+
+/** Start the proxy, or throw a `ProxyUnavailableError` that says why not. */
+async function startProxy(
+  opts: RouteSyncOptions,
+  home: string,
+  hostPort: number,
+): Promise<void> {
+  const docker = opts.proxyDocker ? { docker: opts.proxyDocker } : {};
+  try {
+    await preflightHostPort(hostPort, {
+      ...docker,
+      ...(opts.portProbe ? { portProbe: opts.portProbe } : {}),
+    });
+    await ensureProxy({
+      ...docker,
+      monocerosHome: home,
+      hostPort,
+      logger: { info: opts.onProxyStarted ?? (() => {}), warn: () => {} },
+    });
+  } catch (err) {
+    const down = 'The proxy is not running, so no .localhost address answers.';
+    const again = `Then run \`monoceros status ${opts.name}\`, which starts the proxy.`;
+    throw new ProxyUnavailableError(
+      err instanceof HostPortHeldError
+        ? {
+            what: `${down} Monoceros cannot start it, because ${err.reason}.`,
+            fix: `${err.remedy} ${again}`,
+          }
+        : {
+            what: `${down} Monoceros cannot start it, because Docker reports: ${err instanceof Error ? err.message : String(err)}`,
+            fix: `Fix the cause Docker names. ${again}`,
+          },
+    );
   }
 }
 
@@ -199,30 +260,35 @@ export async function syncRoutes(
 
   // 3. The proxy, and the workspace on its network. Declared ports and
   //    exposed services get both from `apply` / `start` already; a managed
-  //    process or a project may sit on a workbench that has neither.
-  if (
-    routed &&
-    (changed || opts.always) &&
-    ((await managedRoutes(name, home)).length > 0 ||
-      (await routeTable(name, home, { ports, httpServices: services })).projects
-        .length > 0)
-  ) {
-    await ensureProxy({
-      ...(opts.proxyDocker ? { docker: opts.proxyDocker } : {}),
-      monocerosHome: home,
-      hostPort,
-      logger: { info: () => {}, warn: () => {} },
-    });
-    if (await runningId()) {
-      await attachWorkbenchToProxy(
-        {
-          name,
-          composeProject: composeProjectName(root),
-          hasPorts: true,
-          services: [],
-        },
-        { ...(opts.proxyDocker ? { docker: opts.proxyDocker } : {}) },
-      );
+  //    process or a project may sit on a workbench that has neither. A proxy
+  //    that is gone is brought back for all of them, while the workbench runs.
+  //    A failure is held back until the feature processes are started.
+  let proxyError: unknown;
+  if (routed) {
+    const proxy = opts.proxyDocker ? { docker: opts.proxyDocker } : {};
+    try {
+      const gone = !(await isProxyRunning(proxy)) && (await runningId());
+      if (
+        gone ||
+        ((changed || opts.always) &&
+          // Without the declared ports: is there a process or a project?
+          (await workspaceIsRouted(name, [], services, home)))
+      ) {
+        await startProxy(opts, home, hostPort);
+        if (await runningId()) {
+          await attachWorkbenchToProxy(
+            {
+              name,
+              composeProject: composeProjectName(root),
+              hasPorts: await workspaceIsRouted(name, ports, services, home),
+              services: gone ? services.map((s) => s.name) : [],
+            },
+            proxy,
+          );
+        }
+      }
+    } catch (err) {
+      proxyError = err;
     }
   }
 
@@ -238,6 +304,7 @@ export async function syncRoutes(
       started.push(app);
     }
   }
+  if (proxyError) throw proxyError;
   return { started, removed, routed };
 }
 

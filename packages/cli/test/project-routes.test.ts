@@ -11,7 +11,9 @@ import {
   formatRouteCollisions,
   routeTable,
 } from '../src/proxy/project-routes.js';
+import { catchUpRoutes } from '../src/devcontainer/bridge-daemon.js';
 import {
+  ProxyUnavailableError,
   routeSignature,
   syncRoutes,
   watchRoutes,
@@ -254,7 +256,12 @@ describe('syncRoutes (#155, ADR 0074)', () => {
     stdout: 'c0ffee\n',
     stderr: '',
   });
-  const proxyDocker = async () => ({ exitCode: 0, stdout: '{}', stderr: '' });
+  // A running proxy: `inspect` of its state says `true`.
+  const proxyDocker = async (args: string[]) => ({
+    exitCode: 0,
+    stdout: args.includes('{{.State.Running}}') ? 'true' : '{}',
+    stderr: '',
+  });
   const sync = () =>
     syncRoutes({
       name: 'acme',
@@ -362,6 +369,173 @@ describe('syncRoutes (#155, ADR 0074)', () => {
     expect(
       readFileSync(dynamicConfigPath('acme', { monocerosHome: home }), 'utf8'),
     ).toContain('Host(`acme-shop.localhost`)');
+  });
+});
+
+/**
+ * Docker as `syncRoutes` sees it, with a proxy that can be missing. `down` is
+ * what `docker rm -f monoceros-proxy` leaves behind.
+ */
+function fakeProxyDocker(opts: { down: boolean; runFails?: string }) {
+  const calls: string[][] = [];
+  let up = !opts.down;
+  const docker = async (args: string[]) => {
+    calls.push(args);
+    const isProxyInspect =
+      args[0] === 'inspect' && args[args.length - 1] === 'monoceros-proxy';
+    if (isProxyInspect)
+      return up
+        ? { exitCode: 0, stdout: 'true\n', stderr: '' }
+        : { exitCode: 1, stdout: '', stderr: 'No such object' };
+    if (args[0] === 'run') {
+      if (opts.runFails)
+        return { exitCode: 125, stdout: '', stderr: opts.runFails };
+      up = true;
+    }
+    if (args[0] === 'ps' && args.includes('-q'))
+      return { exitCode: 0, stdout: 'svc1\n', stderr: '' };
+    return { exitCode: 0, stdout: '{}', stderr: '' };
+  };
+  return {
+    docker,
+    calls,
+    created: () => calls.filter((c) => c[0] === 'run').length,
+    connected: () =>
+      calls
+        .filter((c) => c[0] === 'network' && c[1] === 'connect')
+        .map((c) => c[3]),
+  };
+}
+
+describe('syncRoutes with the proxy gone', () => {
+  const running = async () => ({ exitCode: 0, stdout: 'c0ffee\n', stderr: '' });
+  const stopped = async () => ({ exitCode: 0, stdout: '', stderr: '' });
+  const exec = async () => ({ exitCode: 0, stdout: '', stderr: '' });
+  const free = async () => ({ ok: true as const });
+  const PORT = 'routing:\n  ports:\n    - 3000\n';
+  const SERVICE =
+    'services:\n  - name: mailpit\n    image: axllent/mailpit:v1\n    httpPort: 8025\n';
+
+  const sync = (
+    fake: ReturnType<typeof fakeProxyDocker>,
+    extra: Partial<Parameters<typeof syncRoutes>[0]> = {},
+  ) =>
+    syncRoutes({
+      name: 'acme',
+      home,
+      exec,
+      captureExec: exec,
+      lookupDocker: running,
+      proxyDocker: fake.docker,
+      portProbe: free,
+      ...extra,
+    });
+
+  it.each([
+    ['a declared port', PORT, false, ['acme']],
+    ['an exposed service', SERVICE, false, ['acme-mailpit']],
+    ['a project', '', true, ['acme']],
+  ])(
+    'brings it back for %s although the routes did not change',
+    async (_what, body, project, aliases) => {
+      await yml('acme', body);
+      if (project) await launch('shop', [5173]);
+      await sync(fakeProxyDocker({ down: false }));
+
+      const gone = fakeProxyDocker({ down: true });
+      const started: string[] = [];
+      await sync(gone, { onProxyStarted: (m) => started.push(m) });
+      expect(gone.created()).toBe(1);
+      expect(gone.connected()).toEqual(aliases);
+      expect(started).toEqual(['Started monoceros-proxy (Traefik on :80).']);
+    },
+  );
+
+  it('leaves a running proxy alone', async () => {
+    await yml('acme', PORT);
+    await sync(fakeProxyDocker({ down: false }));
+    const fake = fakeProxyDocker({ down: false });
+    await sync(fake);
+    expect(fake.calls.map((c) => c[0])).toEqual(['inspect']);
+  });
+
+  it('does not create one for a stopped workbench or one without an address', async () => {
+    await yml('acme', PORT);
+    const fake = fakeProxyDocker({ down: true });
+    await sync(fake, { lookupDocker: stopped });
+    expect(fake.created()).toBe(0);
+
+    await yml('acme', '');
+    await sync(fake);
+    expect(fake.created()).toBe(0);
+  });
+
+  it('says who holds the host port instead of starting a proxy that cannot bind it', async () => {
+    await yml('acme', PORT);
+    const fake = fakeProxyDocker({ down: true });
+    const held = async (args: string[]) =>
+      args[0] === 'ps' && args.includes('publish=80')
+        ? { exitCode: 0, stdout: 'web (nginx:1)\n', stderr: '' }
+        : fake.docker(args);
+    const err = await sync(fake, {
+      proxyDocker: held,
+      portProbe: async () => ({
+        ok: false,
+        code: 'EADDRINUSE',
+        message: 'in use',
+      }),
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ProxyUnavailableError);
+    const { what, fix } = (err as ProxyUnavailableError).problem;
+    expect(what).toBe(
+      'The proxy is not running, so no .localhost address answers. Monoceros cannot start it, because the container web (nginx:1) uses host port 80.',
+    );
+    expect(fix).toContain('docker stop web');
+    expect(fix).toContain('MONOCEROS_HOST_PORT');
+    expect(fix).toContain('monoceros status acme');
+    expect(fake.created()).toBe(0);
+  });
+
+  it("passes docker's reason on, and still starts the feature processes", async () => {
+    await yml('acme', `features:\n  - ref: ${NOTES_REF}\n${PORT}`);
+    const fake = fakeProxyDocker({ down: true, runFails: 'no space left' });
+    const started: string[] = [];
+    const err = await sync(fake, {
+      captureExec: async () => ({
+        exitCode: 0,
+        stdout: `notes\t${JSON.stringify({ name: 'notes-a', command: 'x' })}\n`,
+        stderr: '',
+      }),
+      exec: async (_id, argv) => {
+        started.push(argv.join(' '));
+        return { exitCode: 0, stdout: '', stderr: '' };
+      },
+    }).catch((e: unknown) => e);
+    expect((err as ProxyUnavailableError).problem.what).toContain(
+      'no space left',
+    );
+    expect(started).toEqual(['monoceros-ctl start notes-a']);
+  });
+
+  it('hands the reason to status and check, and stays silent about anything else', async () => {
+    await yml('acme', PORT);
+    const problem = { what: 'It is down.', fix: 'Fix it.' };
+    expect(
+      await catchUpRoutes('acme', {
+        home,
+        sync: async () => {
+          throw new ProxyUnavailableError(problem);
+        },
+      }),
+    ).toEqual(problem);
+    expect(
+      await catchUpRoutes('acme', {
+        home,
+        sync: async () => {
+          throw new Error('docker hiccup');
+        },
+      }),
+    ).toBeUndefined();
   });
 });
 

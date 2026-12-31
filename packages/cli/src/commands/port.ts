@@ -141,8 +141,11 @@ export const portCommand = defineCommand({
   },
   async run({ args }) {
     try {
-      // Routes created since the last sync (#155), as `status` does.
-      await catchUpRoutes(args.name);
+      // Routes created since the last sync (#155) and a missing proxy, as
+      // `status` does.
+      const proxyProblem = await catchUpRoutes(args.name);
+      if (proxyProblem)
+        consola.warn(`${proxyProblem.what} ${proxyProblem.fix}`);
       const code = await runPortListing({ name: args.name });
       process.exit(code);
     } catch (err) {

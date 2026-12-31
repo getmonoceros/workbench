@@ -24,6 +24,7 @@ import {
   type ProxyUrl,
 } from '../proxy/dynamic.js';
 import { routeTable, targetUrls } from '../proxy/project-routes.js';
+import type { ProxyProblem } from '../proxy/route-sync.js';
 import { httpServices } from '../config/http-services.js';
 import {
   effectiveLimits,
@@ -753,6 +754,15 @@ export function renderStatus(m: StatusModel, p: Palette): string {
     ...renderFeatureStatus(p, m),
     ...renderPorts(p, m),
     ...renderBuiltIn(p, m),
+  ].join('\n');
+}
+
+/** Printed under any view when the proxy is down: every address in it is dead. */
+export function renderProxyProblem(problem: ProxyProblem, p: Palette): string {
+  return [
+    p.sectionLine('Proxy'),
+    `  ${p.yellow(`⚠ ${problem.what}`)}`,
+    `  ${p.dim(`→ ${problem.fix}`)}`,
   ].join('\n');
 }
 

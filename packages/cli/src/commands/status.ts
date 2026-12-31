@@ -2,6 +2,7 @@ import { defineCommand } from 'citty';
 import {
   gatherStatus,
   renderApp,
+  renderProxyProblem,
   renderService,
   renderStatus,
   statusJson,
@@ -44,8 +45,9 @@ export const statusCommand = defineCommand({
           '--json covers the whole workbench. Drop the app or service name.',
         );
       }
-      // Routes and feature processes created since the last sync (#155).
-      await catchUpRoutes(args.name);
+      // Routes and feature processes created since the last sync (#155), and
+      // the proxy when it is gone.
+      const proxyProblem = await catchUpRoutes(args.name);
       const model = await gatherStatus(args.name);
       if (args.json) {
         process.stdout.write(`${JSON.stringify(statusJson(model), null, 2)}\n`);
@@ -64,6 +66,7 @@ export const statusCommand = defineCommand({
       } else {
         block = renderStatus(model, p);
       }
+      if (proxyProblem) block += `\n\n${renderProxyProblem(proxyProblem, p)}`;
       process.stdout.write(`\n${block}\n`);
       return 0;
     });

@@ -27,6 +27,7 @@ import {
 import {
   isAttachedToProxyNetwork,
   defaultDockerExec,
+  PROXY_CONTAINER_NAME,
   type DockerExec as ProxyDockerExec,
 } from '../proxy/index.js';
 import { httpServices, serviceProxyAlias } from '../config/http-services.js';
@@ -34,6 +35,7 @@ import { composeProjectName } from '../devcontainer/compose.js';
 import { MARKER_BEGIN, MARKER_END } from '../briefing/markers.js';
 import { checkMcpServers, type McpProbe } from './mcp.js';
 import { routeTable, targetUrls } from '../proxy/project-routes.js';
+import type { ProxyProblem } from '../proxy/route-sync.js';
 import type { ResolvedService } from '../create/types.js';
 import type { Palette } from '../util/format.js';
 
@@ -138,6 +140,8 @@ export interface CheckOptions {
    * skips the network.
    */
   probeMcp?: boolean;
+  /** Why the proxy could not be started, from the sync that ran before. */
+  proxyProblem?: ProxyProblem;
 }
 
 /**
@@ -243,6 +247,13 @@ export async function runCheck(
     )),
   );
   findings.push(...(await checkRouteCollisions(name, opts.home)));
+  if (opts.proxyProblem) {
+    findings.push({
+      rule: 'routes',
+      where: PROXY_CONTAINER_NAME,
+      ...opts.proxyProblem,
+    });
+  }
   findings.push(...(await checkGitIdentity(root, name)));
   const mcp = await checkMcpServers(
     root,

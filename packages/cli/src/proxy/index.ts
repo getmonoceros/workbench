@@ -214,6 +214,19 @@ export async function ensureProxy(opts: ProxyOptions = {}): Promise<void> {
   );
 }
 
+/** Whether the singleton is up. `false` when it is stopped or gone. */
+export async function isProxyRunning(
+  opts: ProxyOptions = {},
+): Promise<boolean> {
+  const state = await (opts.docker ?? realDocker)([
+    'inspect',
+    '--format',
+    '{{.State.Running}}',
+    PROXY_CONTAINER_NAME,
+  ]);
+  return state.exitCode === 0 && state.stdout.trim() === 'true';
+}
+
 /** What `attachToProxyNetwork` had to do — for the caller's message. */
 export type ProxyAttachOutcome = 'attached' | 'already-attached';
 

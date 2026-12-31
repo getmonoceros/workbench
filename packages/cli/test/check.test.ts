@@ -755,6 +755,17 @@ describe('runCheck', () => {
   });
 });
 
+describe('a proxy that could not be started', () => {
+  it('is a finding with the reason and the way out', async () => {
+    await scaffold();
+    const problem = { what: 'The proxy is not running.', fix: 'Free port 80.' };
+    const report = await runCheck(NAME, checkOpts({ proxyProblem: problem }));
+    expect(report.findings.filter((f) => f.rule === 'routes')).toEqual([
+      { rule: 'routes', where: 'monoceros-proxy', ...problem },
+    ]);
+  });
+});
+
 describe('renderCheckReport', () => {
   const plain = colorsFor({ isTTY: false } as NodeJS.WriteStream);
 

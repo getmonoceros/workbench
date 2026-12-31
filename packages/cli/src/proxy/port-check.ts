@@ -1,7 +1,7 @@
 import { Socket } from 'node:net';
 import {
-  PROXY_CONTAINER_NAME,
   defaultDockerExec,
+  isProxyRunning,
   type DockerExec,
   type ProxyLogger,
 } from './index.js';
@@ -109,6 +109,22 @@ export interface PreflightHostPortOptions {
 }
 
 /**
+ * The host port is not free. `message` is the full text for a command that
+ * aborts on it; `reason` and `remedy` are the same facts for a report
+ * (`status`, `check`), as a clause after "because" and as a sentence.
+ */
+export class HostPortHeldError extends Error {
+  constructor(
+    message: string,
+    readonly reason: string,
+    readonly remedy: string,
+  ) {
+    super(message);
+    this.name = 'HostPortHeldError';
+  }
+}
+
+/**
  * Ensure `hostPort` is bindable, OR explain in detail why it isn't.
  *
  * - Returns silently when the port is bindable (or already held by
@@ -131,26 +147,22 @@ export async function preflightHostPort(
   // the builder would see "port 80 held by another process" pointing
   // at our own running container.
   const docker = opts.docker ?? defaultDockerExec;
-  const inspect = await docker([
-    'inspect',
-    '--format',
-    '{{.State.Running}}',
-    PROXY_CONTAINER_NAME,
-  ]);
-  if (inspect.exitCode === 0 && inspect.stdout.trim() === 'true') {
-    return;
-  }
+  if (await isProxyRunning({ docker })) return;
 
   const probe = opts.portProbe ?? realPortProbe;
   const result = await probe(hostPort);
   if (result.ok) return;
 
+  const otherPort = `MONOCEROS_HOST_PORT in ${prettyPath(globalEnvPath())}`;
+
   // Non-EADDRINUSE (EACCES on a privileged port without
   // CAP_NET_BIND_SERVICE, EHOSTUNREACH, …): we can't attribute a
   // holder, so frame it generically and point at the hostPort escape.
   if (result.code !== 'EADDRINUSE') {
-    throw new Error(
+    throw new HostPortHeldError(
       formatHostPortHeldError(hostPort, result.code, result.message),
+      `host port ${hostPort} cannot be reached (${result.message})`,
+      `Check the firewall on your machine, or set another port with ${otherPort}.`,
     );
   }
 
@@ -164,9 +176,17 @@ export async function preflightHostPort(
   //     fallback.
   const live = await containersPublishing(docker, hostPort);
   if (live.length > 0) {
-    throw new Error(formatLiveContainerError(hostPort, live));
+    throw new HostPortHeldError(
+      formatLiveContainerError(hostPort, live),
+      `the container ${live[0]} uses host port ${hostPort}`,
+      `Stop it with \`docker stop ${live[0]!.split(' ')[0]}\`, or set another port with ${otherPort}.`,
+    );
   }
-  throw new Error(formatLeftoverHolderError(hostPort));
+  throw new HostPortHeldError(
+    formatLeftoverHolderError(hostPort),
+    `host port ${hostPort} is in use, although no running container publishes it`,
+    `Stop the program that uses the port, restart Docker in case it is a leftover of a removed container, or set another port with ${otherPort}.`,
+  );
 }
 
 /**

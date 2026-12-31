@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   gatherStatus,
   renderApp,
+  renderProxyProblem,
   renderService,
   renderStatus,
   type StatusModel,
@@ -435,5 +436,20 @@ describe('renderStatus (hand-built model)', () => {
     expect(out).toContain('acme-caddy.localhost');
     // a database has no route, and its row stays as it was
     expect(out).toMatch(/postgres.*running {4}:5432/);
+  });
+});
+
+describe('renderProxyProblem', () => {
+  it('prints the reason and the way out', () => {
+    expect(
+      renderProxyProblem(
+        { what: 'The proxy is not running.', fix: 'Free port 80.' },
+        plain,
+      ),
+    ).toBe(
+      ['▸ Proxy', '  ⚠ The proxy is not running.', '  → Free port 80.'].join(
+        '\n',
+      ),
+    );
   });
 });

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createConsola } from 'consola';
 import {
   existsSync,
   mkdirSync,
@@ -19,7 +20,12 @@ import { isWorkspaceRunning, spawnDocker, type DockerExec } from './compose.js';
 import { readConfig } from '../config/io.js';
 import { containerConfigPath, containerDir } from '../config/paths.js';
 import { runtimeSupportsBrowserBridge } from '../create/catalog.js';
-import { syncRoutes, watchRoutes } from '../proxy/route-sync.js';
+import {
+  ProxyUnavailableError,
+  syncRoutes,
+  watchRoutes,
+  type ProxyProblem,
+} from '../proxy/route-sync.js';
 
 /**
  * Host-side browser-bridge daemon (ADR 0022 follow-up).
@@ -189,7 +195,14 @@ export async function runBridgeDaemon(opts: {
   const routes = watchRoutes({
     name,
     home,
-    sync: opts.syncRoutes ?? (() => syncRoutes({ name, home })),
+    sync:
+      opts.syncRoutes ??
+      (() =>
+        syncRoutes({ name, home }).catch((err: unknown) => {
+          // A busy host port stays busy: retrying on every tick would only
+          // spawn docker once a second. The next command tries again.
+          if (!(err instanceof ProxyUnavailableError)) throw err;
+        })),
   });
 
   await new Promise<void>((resolve) => {
@@ -229,24 +242,41 @@ export async function runBridgeDaemon(opts: {
 /**
  * Catch up after a restart without the CLI (#155): Docker brings the container
  * back on its own, but nothing starts the daemon then, so a project created in
- * that window has no route yet. `status`, `check`, `shell`, `open` and `run`
- * call this: one sync, then the daemon if it is not running. Idempotent and
- * best-effort; it never fails the command it runs in.
+ * that window has no route yet. `status`, `check`, `shell`, `open`, `run` and
+ * `port` call this: one sync, which also brings a missing proxy back, then the
+ * daemon if it is not running. Idempotent and best-effort; it never fails the
+ * command it runs in. Returns why the proxy is down when it could not be
+ * started, for the commands that report on addresses.
  */
 export async function catchUpRoutes(
   name: string,
-  home?: string,
-): Promise<void> {
+  opts: { home?: string; sync?: typeof syncRoutes } = {},
+): Promise<ProxyProblem | undefined> {
+  const { home } = opts;
+  let problem: ProxyProblem | undefined;
   try {
     const root = containerDir(name, home);
     if (!existsSync(root)) return;
-    await syncRoutes({ name, ...(home ? { home } : {}) });
-    if (runningBridgePid(root) !== null) return;
+    try {
+      await (opts.sync ?? syncRoutes)({
+        name,
+        ...(home ? { home } : {}),
+        // On stderr: the stdout of `run`, `port` and `status --json` is data.
+        onProxyStarted: (m) =>
+          createConsola({ stdout: process.stderr }).info(m),
+      });
+    } catch (err) {
+      if (!(err instanceof ProxyUnavailableError)) throw err;
+      problem = err.problem;
+    }
+    if (runningBridgePid(root) !== null) return problem;
     const parsed = await readConfig(containerConfigPath(name, home));
-    if (!runtimeSupportsBrowserBridge(parsed.config.runtimeVersion)) return;
-    if (!(await isWorkspaceRunning(root))) return;
+    if (!runtimeSupportsBrowserBridge(parsed.config.runtimeVersion))
+      return problem;
+    if (!(await isWorkspaceRunning(root))) return problem;
     spawnBridgeDaemon(root);
   } catch {
     /* best effort */
   }
+  return problem;
 }
